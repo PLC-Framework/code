@@ -1,0 +1,380 @@
+﻿FUNCTION "_dtlToString" : String
+TITLE = {"version":"v1.4","author":"cyanezf","family":"core/datetime","status":"current","deprecatedBy": null,"dependencies":["VAL_STRG"]}
+{ S7_Optimized_Access := 'TRUE' }
+AUTHOR : cyanezf
+FAMILY : 'core/datetime'
+NAME : _dtlToString
+VERSION : 1.4
+   VAR_INPUT 
+      dat {InstructionName := 'DTL'; LibVersion := '1.0'} : DTL;   // Date and time to convert
+      format : USInt;   // 0=Date and time; 1=Date; 2=Time; 3=Serialized date and time; 4=Serialized date; 5=Serialized time; 6=JSON; 7=Epoch time seconds; 8=Epoch time milliseconds
+      submultiples : USInt;   // 0=No; 1=Add milliseconds to time; 2=Add microseconds; 3=Add nanoseconds to time;
+   END_VAR
+
+   VAR_TEMP 
+      tString : String;
+      year : String[4];
+      month : String[2];
+      day : String[2];
+      hour : String[2];
+      minute : String[2];
+      second : String[2];
+      sub : String[9];
+      i : Int;
+      leapYear : Bool;
+      error : Bool;
+      maxDay : DInt;
+      era : DInt;
+      yearOfEra : DInt;
+      dayOfYear : DInt;
+      dayOfEra : DInt;
+      days : DInt;
+      secondsOfDay : DInt;
+      seconds : LInt;
+      digit : Char;
+   END_VAR
+
+   VAR CONSTANT 
+      FORMAT_0_DAT : USInt := 0;   // Date and time: dd/mm/yyyy hh:mm:ss[,000[000[000]]]
+      FORMAT_1_DATE : USInt := 1;   // Date: dd/mm/yyyy
+      FORMAT_2_TIME : USInt := 2;   // Time: hh:mm:ss[,000[000[000]]]
+      FORMAT_3_SERIALIZED_DAT : USInt := 3;   // Serialized date and time: yyyymmddhhmmss[000[000[000]]]
+      FORMAT_4_SERIALIZED_DATE : USInt := 4;   // Serialized date: yyyymmdd
+      FORMAT_5_SERIALIZED_TIME : USInt := 5;   // Serialized time: ddhhmmss[000[000[000]]]
+      FORMAT_6_JSON_DAT : USInt := 6;   // Serialized date and time as JSON yyyy-mm-ddThh:mm:ss[.000]
+      FORMAT_7_EPOCH_TIME_SECONDS : USInt := 7;   // Epoch time (UNIX time or POSIX time) in seconds
+      FORMAT_8_EPOCH_TIME_MILLISECONDS : USInt := 8;   // Epoch time (UNIX time or POSIX time) in milliseconds
+      SUB_0_NIL : USInt := 0;   // No add millis or seconds
+      SUB_1_MS : USInt := 1;   // Add millis [000]
+      SUB_2_US : USInt := 2;   // Add micros [000000]
+      SUB_3_NS : USInt := 3;   // Add nanos [000000000]
+      SUB_4_DS : USInt := 4;   // Add decis [0]
+      SUB_5_CS : USInt := 5;   // Add centis [00]
+   END_VAR
+
+
+BEGIN
+	(*--
+	# Documentation
+	
+	## Log
+	
+	| version | date | author | description |
+	|:-------:|:----:|:------:|:------------|
+	| v1.4 | 2026-11-17 | cyanezf | feat: Add epoch time formats |
+	| v1.3 | 2026-03-24 | cyanezf | feat: Add submultiples |
+	| v1.2 | 2025-02-23 | cyanezf | Added JSON format" |
+	| v1.1 | 2022-10-13 | cyanezf | Fixed representation format |
+	| v1.0 | 2022-10-12 | cyanezf | First version |
+	  
+	## Description
+	
+	This function convert a datetime to string.
+	
+	This functions is not complatible with S7-1200 G1.
+	
+	## String formats
+	
+	| usint | constant | description |
+	|:-----:|:---------|:------------|
+	| 0 | FORMAT_0_DAT | Date and time: dd/mm/yyyy hh:mm:ss[,000[000[000]]] |
+	| 1 | FORMAT_1_DATE | Date: dd/mm/yyyy |
+	| 2 | FORMAT_2_TIME | Time: hh:mm:ss[,000[000[000]]] |
+	| 3 | FORMAT_3_SERIALIZED_DAT | Serialized date and time: yyyymmddhhmmss[000[000[000]]] |
+	| 4 | FORMAT_4_SERIALIZED_DATE | Serialized date: yyyymmdd |
+	| 5 | FORMAT_5_SERIALIZED_TIME | Serialized time: hhmmss[000[000[000]]] |
+	| 6 | FORMAT_6_JSON_DAT | Serialized date and time as JSON yyyy-mm-ddThh:mm:ss[.000] |
+	| 7 | FORMAT_7_EPOCH_TIME_SECONDS | Epoch time (UNIX time or POSIX time) in seconds |
+	| 8 | FORMAT_8_EPOCH_TIME_MILLISECONDS | Epoch time (UNIX time or POSIX time) in milliseconds |
+	
+	## Second submultiples
+	
+	| usint | constant | description |
+	|:-----:|:--------:|:------------|
+	| 0 | SUB_0_NIL | No add millis or seconds |
+	| 1 | SUB_1_MS | Add millis [000] |
+	| 2 | SUB_2_US | Add micros [000000] |
+	| 3 | SUB_3_NS | Add nanos [000000000] |
+	| 4 | SUB_4_MS | Add decis [0] |
+	| 5 | SUB_5_MS | Add centis [00] |
+	  
+	--*)
+	
+	IF #format = #FORMAT_7_EPOCH_TIME_SECONDS OR #format = #FORMAT_8_EPOCH_TIME_MILLISECONDS THEN
+	  
+	  // Get leap year
+	  #leapYear := (#dat.YEAR MOD 4 = 0 AND #dat.YEAR MOD 100 <> 0) OR #dat.YEAR MOD 400 = 0;
+	  
+	  CASE #dat.MONTH OF
+	    2:
+	      IF #leapYear THEN
+	        #maxDay := 29;
+	      ELSE
+	        #maxDay := 28;
+	      END_IF;
+	    4, 6, 9, 11:
+	      #maxDay := 30;
+	    ELSE
+	      #maxDay := 31;
+	  END_CASE;
+	  
+	  // Reject values outside the DTL range:
+	  // they would give a wrong result without notice
+	  #error := #dat.YEAR < 1970 OR #dat.YEAR > 2262
+	  OR #dat.MONTH < 1 OR #dat.MONTH > 12
+	  OR #dat.DAY < 1 OR #dat.DAY > #maxDay
+	  OR #dat.HOUR > 23 OR #dat.MINUTE > 59 OR #dat.SECOND > 59
+	  OR #dat.NANOSECOND > 999999999;
+	  
+	  IF #error THEN
+	    #_dtlToString := '0';
+	    ENO := false;
+	    RETURN;
+	  END_IF;
+	  
+	  // Days since 1970-01-01 (algorithm days_from_civil by Howard Hinnant).
+	  // The year starts on March 1, so the leap day is the last day of the year.
+	  IF #dat.MONTH > 2 THEN
+	    #era := #dat.YEAR / 400;  // 400-year Gregorian cycles
+	    #yearOfEra := #dat.YEAR - #era * 400;  // [0, 399]
+	  ELSE
+	    #era := (#dat.YEAR - 1) / 400;  // 400-year Gregorian cycles
+	    #yearOfEra := #dat.YEAR - 1 - #era * 400;  // [0, 399]
+	  END_IF;
+	  
+	  #dayOfYear := (153 * ((#dat.MONTH + 9) MOD 12) + 2) / 5 + #dat.DAY - 1;  // [0, 365], counted from March 1
+	  #dayOfEra := #yearOfEra * 365 + #yearOfEra / 4 - #yearOfEra / 100 + #dayOfYear;  // [0, 146096]
+	  #days := #era * 146097 + #dayOfEra - 719468;  // 719468: days from 0000-03-01 to 1970-01-01
+	  
+	  // Whole seconds since the epoch, calculated in LReal: in DInt they overflow in 2038
+	  #secondsOfDay := USINT_TO_DINT(#dat.HOUR) * 3600
+	  + USINT_TO_DINT(#dat.MINUTE) * 60
+	  + USINT_TO_DINT(#dat.SECOND);
+	  #seconds := DINT_TO_LINT(#days) * 86400 + DINT_TO_LINT(#secondsOfDay);
+	  
+	  // Milliseconds
+	  IF #format = #FORMAT_8_EPOCH_TIME_MILLISECONDS THEN
+	    #seconds := #seconds * 1000 + UDINT_TO_LINT(#dat.NANOSECOND / 1000000);
+	  END_IF;
+	  
+	  // To string
+	  #tString := '';
+	  REPEAT
+	    #digit := LINT_TO_CHAR((#seconds MOD 10) + 48);
+	    #tString := CONCAT(IN1 := #digit, IN2 := #tString);
+	    #seconds /= 10;
+	  UNTIL #seconds = 0
+	  END_REPEAT;
+	  
+	  // Return
+	  // Return
+	  #_dtlToString := #tString;
+	  ENO := true;
+	  
+	END_IF;
+	
+	// Get year
+	VAL_STRG(IN := #dat.YEAR,
+	         SIZE := 4,
+	         PREC := 0,
+	         FORMAT := 0,
+	         P := 1,
+	         OUT => #year);
+	
+	// Get month
+	VAL_STRG(IN := #dat.MONTH,
+	         SIZE := 2,
+	         PREC := 0,
+	         FORMAT := 0,
+	         P := 1,
+	         OUT => #month);
+	
+	// Get dat
+	VAL_STRG(IN := #dat.DAY,
+	         SIZE := 2,
+	         PREC := 0,
+	         FORMAT := 0,
+	         P := 1,
+	         OUT => #day);
+	
+	// Get hour
+	VAL_STRG(IN := #dat.HOUR,
+	         SIZE := 2,
+	         PREC := 0,
+	         FORMAT := 0,
+	         P := 1,
+	         OUT => #hour);
+	
+	// Get minute
+	VAL_STRG(IN := #dat.MINUTE,
+	         SIZE := 2,
+	         PREC := 0,
+	         FORMAT := 0,
+	         P := 1,
+	         OUT => #minute);
+	
+	// Get second
+	VAL_STRG(IN := #dat.SECOND,
+	         SIZE := 2,
+	         PREC := 0,
+	         FORMAT := 0,
+	         P := 1,
+	         OUT => #second);
+	
+	// Decode submultiples
+	CASE #submultiples OF
+	    
+	    // 0
+	  #SUB_4_DS:
+	    
+	    VAL_STRG(IN := #dat.NANOSECOND / 100000000,
+	             SIZE := 1,
+	             PREC := 0,
+	             FORMAT := 0,
+	             P := 1,
+	             OUT => #sub);
+	    
+	    // 00
+	  #SUB_5_CS:
+	    
+	    VAL_STRG(IN := #dat.NANOSECOND / 10000000,
+	             SIZE := 2,
+	             PREC := 0,
+	             FORMAT := 0,
+	             P := 1,
+	             OUT => #sub);
+	    
+	    // 000
+	  #SUB_1_MS:
+	    
+	    VAL_STRG(IN := #dat.NANOSECOND / 1000000,
+	             SIZE := 3,
+	             PREC := 0,
+	             FORMAT := 0,
+	             P := 1,
+	             OUT => #sub);
+	    
+	    // 000000
+	  #SUB_2_US:
+	    
+	    VAL_STRG(IN := #dat.NANOSECOND / 1000,
+	             SIZE := 6,
+	             PREC := 0,
+	             FORMAT := 0,
+	             P := 1,
+	             OUT => #sub);
+	    
+	    // 000000000
+	  #SUB_3_NS:
+	    
+	    VAL_STRG(IN := #dat.NANOSECOND,
+	             SIZE := 9,
+	             PREC := 0,
+	             FORMAT := 0,
+	             P := 1,
+	             OUT => #sub);
+	    
+	    // empty
+	  ELSE
+	    #sub := '';
+	END_CASE;
+	
+	// Format
+	CASE #format OF
+	    
+	  #FORMAT_1_DATE: // DD/MM/YYYY
+	    
+	    #tString := CONCAT(IN1 := #day, IN2 := '/');
+	    #tString := CONCAT(IN1 := #tString, IN2 := #month);
+	    #tString := CONCAT(IN1 := #tString, IN2 := '/');
+	    #tString := CONCAT(IN1 := #tString, IN2 := #year);
+	    
+	  #FORMAT_2_TIME: // hh:mm:ss[.000[000[000]]]
+	    
+	    #tString := CONCAT(IN1 := #hour, IN2 := ':');
+	    #tString := CONCAT(IN1 := #tString, IN2 := #minute);
+	    #tString := CONCAT(IN1 := #tString, IN2 := ':');
+	    #tString := CONCAT(IN1 := #tString, IN2 := #second);
+	    IF LEN(#sub) > 0 THEN
+	      #tString := CONCAT(IN1 := #tString, IN2 := '.');
+	      #tString := CONCAT(IN1 := #tString, IN2 := #sub);
+	    END_IF;
+	    
+	  #FORMAT_3_SERIALIZED_DAT: // YYYYMMDDhhmmss[000[000[000]]]
+	    
+	    #tString := CONCAT(IN1 := #year, IN2 := #month);
+	    #tString := CONCAT(IN1 := #tString, IN2 := #day);
+	    #tString := CONCAT(IN1 := #tString, IN2 := #hour);
+	    #tString := CONCAT(IN1 := #tString, IN2 := #minute);
+	    #tString := CONCAT(IN1 := #tString, IN2 := #second);
+	    IF LEN(#sub) > 0 THEN
+	      #tString := CONCAT(IN1 := #tString, IN2 := #sub);
+	    END_IF;
+	    
+	  #FORMAT_4_SERIALIZED_DATE: // YYYYMMDD
+	    
+	    #tString := CONCAT(IN1 := #year, IN2 := #month);
+	    #tString := CONCAT(IN1 := #tString, IN2 := #day);
+	    
+	  #FORMAT_5_SERIALIZED_TIME: // hhmmss[000[000[000]]]
+	    
+	    #tString := CONCAT(IN1 := #hour, IN2 := #minute);
+	    #tString := CONCAT(IN1 := #tString, IN2 := #second);
+	    IF LEN(#sub) > 0 THEN
+	      #tString := CONCAT(IN1 := #tString, IN2 := #sub);
+	    END_IF;
+	    
+	  #FORMAT_6_JSON_DAT: // yyyy-mm-ddThh:mm:ss[.000[000[000]]]
+	    
+	    #tString := CONCAT(IN1 := #year, IN2 := '-');
+	    #tString := CONCAT(IN1 := #tString, IN2 := #month);
+	    #tString := CONCAT(IN1 := #tString, IN2 := '-');
+	    #tString := CONCAT(IN1 := #tString, IN2 := #day);
+	    #tString := CONCAT(IN1 := #tString, IN2 := 'T');
+	    #tString := CONCAT(IN1 := #tString, IN2 := #hour);
+	    #tString := CONCAT(IN1 := #tString, IN2 := ':');
+	    #tString := CONCAT(IN1 := #tString, IN2 := #minute);
+	    #tString := CONCAT(IN1 := #tString, IN2 := ':');
+	    #tString := CONCAT(IN1 := #tString, IN2 := #second);
+	    
+	    IF LEN(#sub) > 0 THEN
+	      #tString := CONCAT(IN1 := #tString, IN2 := '.');
+	      #tString := CONCAT(IN1 := #tString, IN2 := #sub);
+	    END_IF;
+	    
+	    // Return
+	    #_dtlToString := #tString;
+	    ENO := true;
+	    
+	  ELSE // DD/MM/YYYY-hh:mm:ss[.000[000[000]]]
+	    
+	    #tString := CONCAT(IN1 := #day, IN2 := '/');
+	    #tString := CONCAT(IN1 := #tString, IN2 := #month);
+	    #tString := CONCAT(IN1 := #tString, IN2 := '/');
+	    #tString := CONCAT(IN1 := #tString, IN2 := #year);
+	    #tString := CONCAT(IN1 := #tString, IN2 := '-');
+	    #tString := CONCAT(IN1 := #tString, IN2 := #hour);
+	    #tString := CONCAT(IN1 := #tString, IN2 := ':');
+	    #tString := CONCAT(IN1 := #tString, IN2 := #minute);
+	    #tString := CONCAT(IN1 := #tString, IN2 := ':');
+	    #tString := CONCAT(IN1 := #tString, IN2 := #second);
+	    IF LEN(#sub) > 0 THEN
+	      #tString := CONCAT(IN1 := #tString, IN2 := '.');
+	      #tString := CONCAT(IN1 := #tString, IN2 := #sub);
+	    END_IF;
+	    
+	END_CASE;
+	
+	// Fill spaces with zeros
+	FOR #i := 1 TO LEN(#tString) DO
+	  IF #tString[#i] = ' ' THEN
+	    #tString[#i] := '0';
+	  END_IF;
+	END_FOR;
+	
+	// Return
+	#_dtlToString := #tString;
+	ENO := true;
+	
+END_FUNCTION
+

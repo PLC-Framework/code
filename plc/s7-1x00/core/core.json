@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-29T20:35:21+00:00",
+  "generatedAt": "2026-11-17T20:22:12+00:00",
   "nodes": [
     {
       "id": "EAdtConstants-v1.1",
@@ -735,9 +735,41 @@
       "kind": "FC",
       "base": "_dtlToString",
       "version": "1.3",
+      "status": "deprecated",
+      "deprecatedBy": "_dtlToString-v1.4",
+      "file": "plc/s7-1x00/core/datetime/_dtlToString-v1.3.scl",
+      "dependencies": [
+        "VAL_STRG"
+      ],
+      "interface": {
+        "input": [
+          {
+            "name": "dat",
+            "type": "DTL"
+          },
+          {
+            "name": "format",
+            "type": "USInt"
+          },
+          {
+            "name": "submultiples",
+            "type": "USInt"
+          }
+        ],
+        "output": [],
+        "inout": [],
+        "return": "String"
+      }
+    },
+    {
+      "id": "_dtlToString-v1.4",
+      "name": "_dtlToString",
+      "kind": "FC",
+      "base": "_dtlToString",
+      "version": "1.4",
       "status": "current",
       "deprecatedBy": null,
-      "file": "plc/s7-1x00/core/datetime/_dtlToString-v1.3.scl",
+      "file": "plc/s7-1x00/core/datetime/_dtlToString-v1.4.scl",
       "dependencies": [
         "VAL_STRG"
       ],
@@ -3712,8 +3744,8 @@
       "kind": "FC",
       "base": "_plcLogAddEvent",
       "version": "1.0",
-      "status": "current",
-      "deprecatedBy": null,
+      "status": "deprecated",
+      "deprecatedBy": "_plcLogAddEvent-v1.1",
       "file": "plc/s7-1x00/core/communication/log/_plcLogAddEvent-v1.0.scl",
       "dependencies": [
         "plcLogBuffer-v1.0",
@@ -3721,6 +3753,63 @@
         "_queue-v3.0",
         "_replaceCharInString-v1.0",
         "_dtlToString-v1.3"
+      ],
+      "interface": {
+        "input": [
+          {
+            "name": "addNewLine",
+            "type": "Bool"
+          },
+          {
+            "name": "eventDataLength",
+            "type": "UDInt"
+          }
+        ],
+        "output": [],
+        "inout": [
+          {
+            "name": "eventData",
+            "type": "Array[*] of Byte"
+          },
+          {
+            "name": "bufferData",
+            "type": "Array[*] of Byte"
+          },
+          {
+            "name": "buffer",
+            "type": "\"plcLogBuffer\""
+          },
+          {
+            "name": "queue",
+            "type": "\"queueInstanceAttributes\""
+          },
+          {
+            "name": "records",
+            "type": "Array[*] of \"plcLogBuffer\""
+          },
+          {
+            "name": "datetime",
+            "type": "DTL"
+          }
+        ],
+        "return": "Void"
+      }
+    },
+    {
+      "id": "_plcLogAddEvent-v1.1",
+      "name": "_plcLogAddEvent",
+      "kind": "FC",
+      "base": "_plcLogAddEvent",
+      "version": "1.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/communication/log/_plcLogAddEvent-v1.1.scl",
+      "dependencies": [
+        "plcLogBuffer-v1.0",
+        "queueInstanceAttributes-v3.0",
+        "_queue-v3.0",
+        "_replaceCharInString-v1.0",
+        "_dtlToString-v1.4"
       ],
       "interface": {
         "input": [
@@ -10758,6 +10847,14 @@
       "kind": "system"
     },
     {
+      "from": "_dtlToString-v1.4",
+      "to": "VAL_STRG",
+      "resolved": false,
+      "ambiguous": false,
+      "external": true,
+      "kind": "system"
+    },
+    {
       "from": "_inRangeDatetime-v1.0",
       "to": "_compareDatetime-v1.0",
       "resolved": true,
@@ -11206,6 +11303,36 @@
     {
       "from": "_plcLogAddEvent-v1.0",
       "to": "_dtlToString-v1.3",
+      "resolved": true,
+      "ambiguous": false
+    },
+    {
+      "from": "_plcLogAddEvent-v1.1",
+      "to": "plcLogBuffer-v1.0",
+      "resolved": true,
+      "ambiguous": false
+    },
+    {
+      "from": "_plcLogAddEvent-v1.1",
+      "to": "queueInstanceAttributes-v3.0",
+      "resolved": true,
+      "ambiguous": false
+    },
+    {
+      "from": "_plcLogAddEvent-v1.1",
+      "to": "_queue-v3.0",
+      "resolved": true,
+      "ambiguous": false
+    },
+    {
+      "from": "_plcLogAddEvent-v1.1",
+      "to": "_replaceCharInString-v1.0",
+      "resolved": true,
+      "ambiguous": false
+    },
+    {
+      "from": "_plcLogAddEvent-v1.1",
+      "to": "_dtlToString-v1.4",
       "resolved": true,
       "ambiguous": false
     },
@@ -13362,7 +13489,8 @@
       "usedBy": [
         "_realToString-v1.1",
         "_dtlToString-v1.2",
-        "_dtlToString-v1.3"
+        "_dtlToString-v1.3",
+        "_dtlToString-v1.4"
       ]
     },
     {
