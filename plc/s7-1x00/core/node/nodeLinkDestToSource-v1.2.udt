@@ -1,6 +1,6 @@
 ﻿TYPE "nodeLinkDestToSource"
 TITLE = {"version":"v1.2","author":"cyanezf","family":"core/node","status":"current","deprecatedBy": null,"dependencies":[]}
-
+VERSION : 0.1
 //(*--
 //# Documentation
 //## Log
@@ -13,18 +13,15 @@ TITLE = {"version":"v1.2","author":"cyanezf","family":"core/node","status":"curr
 //## Description
 //Node link - destination to source
 //--*)
-
    STRUCT
       preReadyToPickUp : Bool;   // (Optional) 1=Node is pre ready to pick up object from source
       readyToPickUp : Bool;   // 1=Node is ready to pick up object from source
-
       pickingUp : Bool;   // (Optional) 1=Node is picking up object
       isRunning : Bool;   // 1=Mechanical device is running to pick up (motor running, robot picking, etc)
       transferringToNext : Bool;   // (Optional) 1=Transferring cycle to the next node
-
       pickedUp : Bool;   // 1=Node has picked up object
       pickingUpError : Bool;   // (Optional) 1=Node has error while picking up object
-      
+      id : UInt;   // (Optional) 0=No id; 1..N=node ID
    END_STRUCT;
 
 END_TYPE
