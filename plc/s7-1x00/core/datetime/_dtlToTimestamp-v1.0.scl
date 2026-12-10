@@ -26,22 +26,22 @@ VERSION : 1.0
 
 BEGIN
 	
-	(*--
-	# Documentation
-	
-	## Log
-	
-	| version | date | author | description |
-	|:-------:|:----:|:------:|:------------|
-	| v1.0 | 2022-10-12 | cyanezf | First version |
-	 
-	## Description
-	
-	This function convert a datetime to unix timestamp in seconds.
-	
-	This functions is not complatible with S7-1200 G1.
-	 
-	--*)
+(*--
+# Documentation
+
+## Log
+
+| version | date | author | description |
+|:-------:|:----:|:------:|:------------|
+| v1.0 | 2022-10-12 | cyanezf | First version |
+  
+## Description
+
+This function convert a datetime to unix timestamp in seconds.
+
+This functions is not complatible with S7-1200 G1.
+  
+--*)
 	
 	
 	// Get leap year
