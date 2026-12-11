@@ -1,0 +1,21 @@
+﻿TYPE "hlo"
+TITLE = {"version":"v1.0","author":"cyanezf","family":"core/common", "status": "current", "deprecatedBy": null, "dependencies":[]}
+
+//(*--
+//# Documentation
+//## Log
+//| version | date | author | description |
+//| ------- | ---- | ------ | ----------- |
+//| v1.0 | 2026-10-26 | cyanezf | First version |
+// 
+//## Description
+//High Level Object (HLO) instance attributes
+//--*)
+
+  STRUCT
+    nr : USInt;   // 0=Nil; 1..N=Device number
+    ready : Bool;   // 1=High Level object is ready
+  END_STRUCT;
+
+END_TYPE
+
