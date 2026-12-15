@@ -305,6 +305,7 @@
   .node.selected .node-circle { filter: brightness(1.3); }
   .node.dim { opacity: 0.22; }
   .node-icon { pointer-events: none; }
+  .node-shade { fill: url(#sphere-shade); pointer-events: none; }
   .node.severity-critical .node-circle { stroke: var(--status-critical); stroke-width: 2; }
   .node.severity-warn .node-circle { stroke: var(--status-warn); stroke-width: 2; }
   .node.severity-info .node-circle { stroke: var(--status-info); }
@@ -551,8 +552,8 @@
       <div class="tabs" id="tabs"></div>
       <div class="crumb" id="crumb"></div>
       <div class="legend" id="legend">
-        <span class="legend-item"><span class="dot critical"></span>Needs attention (pin, mismatch, broken link)</span>
-        <span class="legend-item"><span class="dot warn"></span>Deprecated, or depends on a deprecated / uncataloged block</span>
+        <span class="legend-item"><span class="dot critical"></span>Has an error (see Reports)</span>
+        <span class="legend-item"><span class="dot warn"></span>Has a warning (see Reports)</span>
         <span class="legend-item"><span class="dot" style="background:var(--status-info)"></span>Only external dependencies</span>
         <span class="legend-item"><span class="dot ok"></span>No issues</span>
       </div>
@@ -561,6 +562,18 @@
     <main class="stage">
       <div class="canvas-wrap" id="canvas-wrap">
         <svg id="canvas"></svg>
+        <!-- Shading laid over every node circle so it reads as a lit sphere -->
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+          <defs>
+            <radialGradient id="sphere-shade" cx="0.42" cy="0.38" r="0.68" fx="0.32" fy="0.26">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="0.55" />
+              <stop offset="0.2" stop-color="#ffffff" stop-opacity="0.16" />
+              <stop offset="0.55" stop-color="#ffffff" stop-opacity="0" />
+              <stop offset="0.85" stop-color="#000000" stop-opacity="0.28" />
+              <stop offset="1" stop-color="#000000" stop-opacity="0.55" />
+            </radialGradient>
+          </defs>
+        </svg>
       </div>
       <div class="reports-panel" id="reports-panel" hidden></div>
     </main>
@@ -615,6 +628,7 @@
   }
 
   var nodesById = {};
+  var nodesByFile = {};
   RAW.nodes.forEach(function (n) {
     n.pathSegs = pathSegments(n.file);
     n.module = n.pathSegs.length ? n.pathSegs[0] : "other";
@@ -623,6 +637,20 @@
     n.outEdges = [];
     n.inEdges = [];
     nodesById[n.id] = n;
+    nodesByFile[n.file] = n.id;
+  });
+
+  // The worst report level of each node, from the script's own reports: a
+  // report names its node by file, or by the blocks that use a dependency.
+  // Infos are left out: they are not something to fix.
+  var reportLevelById = {};
+  function markReportLevel(id, level) {
+    if (reportLevelById[id] !== "error") reportLevelById[id] = level;
+  }
+  RAW.reports.forEach(function (r) {
+    if (r.level !== "error" && r.level !== "warning") return;
+    if (r.file && nodesByFile[r.file]) markReportLevel(nodesByFile[r.file], r.level);
+    (r.usedBy || []).forEach(function (id) { markReportLevel(id, r.level); });
   });
 
   RAW.edges.forEach(function (e) {
@@ -631,16 +659,13 @@
   });
 
   RAW.nodes.forEach(function (n) {
-    n.hasAmbiguous = n.outEdges.some(function (e) { return e.ambiguous; });
     n.hasExternal = n.outEdges.some(function (e) { return e.external; });
-    n.hasUnknownDep = n.outEdges.some(function (e) { return e.kind === "unknown"; });
     n.hasBrokenDeprecation = !!(n.deprecatedBy && !nodesById[n.deprecatedBy]);
-    n.dependsOnDeprecated = n.outEdges.some(function (e) {
-      return e.resolved && nodesById[e.to] && nodesById[e.to].isLegacy;
-    });
     var onlyKnownExternal = n.outEdges.length > 0 && n.outEdges.every(function (e) { return e.external && e.kind !== "unknown"; });
-    n.severity = (n.hasAmbiguous || n.isMismatch || n.hasBrokenDeprecation) ? "critical"
-      : (n.isLegacy || n.dependsOnDeprecated || n.hasUnknownDep) ? "warn"
+    // Red for an error, orange for a warning: a deprecated block is not a problem by itself
+    var level = reportLevelById[n.id];
+    n.severity = level === "error" ? "critical"
+      : level === "warning" ? "warn"
       : onlyKnownExternal ? "info"
       : "ok";
   });
@@ -745,9 +770,6 @@
     statRow.appendChild(el);
   });
 
-  var nodesByFile = {};
-  RAW.nodes.forEach(function (n) { nodesByFile[n.file] = n.id; });
-
   // ---------------- state ----------------
   var state = { level: "overview", path: [], selected: null, query: "", reportFilter: null };
 
@@ -764,14 +786,33 @@
     return e;
   }
 
-  // Deterministic soft fill per bubble, keyed by its id — same key always
+  // Deterministic muted fill per bubble, keyed by its id — same key always
   // gets the same hue, distinct bubbles read apart at a glance without
   // competing with the status rings (which stay stroke-only, reserved colors).
+  // Opaque and dark enough for the sphere shading and the white labels on top.
   function bubbleColorStyle(seed) {
     var hash = 0;
     for (var i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
     var hue = hash % 360;
-    return "--bubble-color: hsla(" + hue + ", 55%, 62%, 0.16)";
+    return "--bubble-color: hsl(" + hue + ", 35%, 26%)";
+  }
+
+  // A node circle as a sphere: its colored circle (which carries the status
+  // ring and the clicks) and the shading on top, kept inside the ring.
+  function appendSphere(g, cx, cy, r, colorSeed) {
+    g.appendChild(el("circle", { class: "node-circle", cx: cx, cy: cy, r: r, style: bubbleColorStyle(colorSeed) }));
+    g.appendChild(el("circle", { class: "node-shade", cx: cx, cy: cy, r: Math.max(0, r - 1) }));
+  }
+
+  // Width in px of a text drawn with a given class, measured on the canvas
+  // itself so the layout can leave room for it before anything is drawn.
+  function textWidth(text, cls) {
+    var t = el("text", { class: cls });
+    t.textContent = text;
+    svg.appendChild(t);
+    var width = t.getComputedTextLength();
+    svg.removeChild(t);
+    return width;
   }
 
   function fileEmoji(file) {
@@ -780,23 +821,36 @@
     return "🔩";
   }
 
-  // Renders a name (split into lines on "-"/space) plus a count line,
-  // vertically centered and contained inside a bubble of radius r.
-  // Long single words shrink the font modestly instead of overflowing.
-  function appendBubbleLabel(g, cx, cy, name, countText) {
+  var BUBBLE_LINE_HEIGHT = 14.4;   // a 12px .module-label line
+  var BUBBLE_COUNT_LINE_HEIGHT = 12;
+  var BUBBLE_LABEL_MARGIN = 8;     // between the label and the bubble's edge
+
+  // A bubble name split into lines on "-"/space.
+  function bubbleLines(name) {
     var parts = name.split(/[-\s]+/).filter(Boolean);
-    if (!parts.length) parts = [name];
-    var maxLen = Math.max.apply(null, parts.map(function (p) { return p.length; }));
-    var fontSize = maxLen > 10 ? Math.max(9, 12 - (maxLen - 10) * 0.4) : 12;
-    var lineHeight = fontSize * 1.2;
-    var countLineHeight = 12;
+    return parts.length ? parts : [name];
+  }
+
+  // Smallest radius whose circle holds the whole label (name lines and count
+  // line) with a margin, measured as drawn — no font is shrunk to fit.
+  function bubbleLabelRadius(name, countText) {
+    var widths = bubbleLines(name).map(function (line) { return textWidth(line, "module-label"); });
+    widths.push(textWidth(countText, "module-count"));
+    var width = Math.max.apply(null, widths);
+    var height = bubbleLines(name).length * BUBBLE_LINE_HEIGHT + BUBBLE_COUNT_LINE_HEIGHT;
+    return Math.sqrt(width * width + height * height) / 2 + BUBBLE_LABEL_MARGIN;
+  }
+
+  // Renders a name (split into lines on "-"/space) plus a count line,
+  // vertically centered inside a bubble sized by bubbleLabelRadius.
+  function appendBubbleLabel(g, cx, cy, name, countText) {
+    var parts = bubbleLines(name);
+    var lineHeight = BUBBLE_LINE_HEIGHT;
+    var countLineHeight = BUBBLE_COUNT_LINE_HEIGHT;
     var totalHeight = parts.length * lineHeight + countLineHeight;
     var firstDy = -(totalHeight / 2) + lineHeight * 0.78;
 
-    var text = el("text", {
-      class: "module-label", x: cx, y: cy, "text-anchor": "middle",
-      style: "font-size:" + fontSize.toFixed(1) + "px"
-    });
+    var text = el("text", { class: "module-label", x: cx, y: cy, "text-anchor": "middle" });
     parts.forEach(function (part, idx) {
       var tspan = el("tspan", { x: cx, dy: idx === 0 ? firstDy : lineHeight });
       tspan.textContent = part;
@@ -809,6 +863,48 @@
   }
 
   // ---------------- force layout ----------------
+  var COLLISION_PAD = 6;
+  var LABEL_GAP = 4;           // between a block's circle and its label
+  var LABEL_HALF_HEIGHT = 7;   // half a 9.5px .node-label line
+
+  // How far a node reaches around its center: its circle, plus the label on
+  // its right when it has one (labelW, measured before the layout).
+  function extent(node) {
+    var r = node.r || 8;
+    if (!("labelW" in node)) return { left: r, right: r, top: r, bottom: r };
+    var half = Math.max(r, LABEL_HALF_HEIGHT);
+    return { left: r, right: r + LABEL_GAP + node.labelW, top: half, bottom: half };
+  }
+
+  // Pushes two nodes apart until they no longer overlap: bubbles by the
+  // distance between their circles, labelled blocks by their boxes, along
+  // the axis that needs the smaller move (so wide labels stack, not spread).
+  function separate(a, b) {
+    if (!("labelW" in a) && !("labelW" in b)) {
+      var minDist = (a.r || 8) + (b.r || 8) + COLLISION_PAD;
+      var dx = b.x - a.x, dy = b.y - a.y;
+      var d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+      if (d < minDist) {
+        var push = (minDist - d) / 2;
+        dx /= d; dy /= d;
+        a.x -= dx * push; a.y -= dy * push;
+        b.x += dx * push; b.y += dy * push;
+      }
+      return;
+    }
+    var ea = extent(a), eb = extent(b);
+    var overlapX = Math.min(a.x + ea.right, b.x + eb.right) - Math.max(a.x - ea.left, b.x - eb.left) + COLLISION_PAD;
+    var overlapY = Math.min(a.y + ea.bottom, b.y + eb.bottom) - Math.max(a.y - ea.top, b.y - eb.top) + COLLISION_PAD;
+    if (overlapX <= 0 || overlapY <= 0) return;
+    if (overlapX < overlapY) {
+      var sx = a.x < b.x ? -1 : 1;
+      a.x += sx * overlapX / 2; b.x -= sx * overlapX / 2;
+    } else {
+      var sy = a.y < b.y ? -1 : 1;
+      a.y += sy * overlapY / 2; b.y -= sy * overlapY / 2;
+    }
+  }
+
   function layout(nodes, links, width, height, iterations, padExtra) {
     padExtra = padExtra || 8;
     var n = nodes.length;
@@ -821,7 +917,6 @@
     });
     var REPULSION = 2400, SPRING = 0.02, DAMPING = 0.82, CENTER = 0.008;
     var REST = Math.max(60, (Math.min(width, height) / Math.sqrt(n || 1)) * 1.3);
-    var COLLISION_PAD = 6;
     for (var it = 0; it < iterations; it++) {
       for (var i = 0; i < n; i++) {
         for (var j = i + 1; j < n; j++) {
@@ -851,30 +946,19 @@
         node.x += node.vx; node.y += node.vy;
       });
 
-      // Hard collision resolution: guarantees circles never overlap,
-      // regardless of how the generic repulsion/spring forces above
-      // settle (those don't know about each node's actual radius).
+      // Hard collision resolution: guarantees circles and labels never
+      // overlap, regardless of how the generic repulsion/spring forces above
+      // settle (those don't know about each node's actual size).
       for (var pass = 0; pass < 3; pass++) {
         for (var i2 = 0; i2 < n; i2++) {
-          for (var j2 = i2 + 1; j2 < n; j2++) {
-            var na2 = nodes[i2], nb2 = nodes[j2];
-            var minDist = (na2.r || 8) + (nb2.r || 8) + COLLISION_PAD;
-            var dx2 = nb2.x - na2.x, dy2 = nb2.y - na2.y;
-            var d3 = Math.sqrt(dx2 * dx2 + dy2 * dy2) || 0.01;
-            if (d3 < minDist) {
-              var push = (minDist - d3) / 2;
-              dx2 /= d3; dy2 /= d3;
-              na2.x -= dx2 * push; na2.y -= dy2 * push;
-              nb2.x += dx2 * push; nb2.y += dy2 * push;
-            }
-          }
+          for (var j2 = i2 + 1; j2 < n; j2++) separate(nodes[i2], nodes[j2]);
         }
       }
 
       nodes.forEach(function (node) {
-        var pad = (node.r || 8) + padExtra;
-        node.x = Math.max(pad, Math.min(width - pad, node.x));
-        node.y = Math.max(pad, Math.min(height - pad, node.y));
+        var e = extent(node);
+        node.x = Math.max(e.left + padExtra, Math.min(width - e.right - padExtra, node.x));
+        node.y = Math.max(e.top + padExtra, Math.min(height - e.bottom - padExtra, node.y));
       });
     }
   }
@@ -964,7 +1048,12 @@
       var grp = groups[key];
       var baseR = atRoot ? 28 : 24;
       var scale = atRoot ? 5.5 : 5;
-      return { id: key, r: baseR + Math.sqrt(grp.allNodes.length) * scale, count: grp.allNodes.length, grp: grp };
+      var meta = atRoot && MODULE_META[key];
+      var label = meta ? meta.label : key;
+      var countText = grp.allNodes.length + " blocks";
+      // Size follows the block count, but never below what the label needs
+      var r = Math.max(baseR + Math.sqrt(grp.allNodes.length) * scale, bubbleLabelRadius(label, countText));
+      return { id: key, r: r, count: grp.allNodes.length, grp: grp, meta: meta, label: label, countText: countText };
     });
     var byId = {}; nodes.forEach(function (n) { byId[n.id] = n; });
 
@@ -996,18 +1085,15 @@
 
     var gNodes = el("g", {});
     nodes.forEach(function (n) {
-      var meta = atRoot && MODULE_META[n.id];
-      var label = meta ? meta.label : n.id;
       var match = state.query && matchesFolder(n.id, n.grp, state.query);
       var dim = state.query && !match;
       var g = el("g", { class: "node severity-" + (n.grp.hasCritical ? "critical" : n.grp.hasWarn ? "warn" : "ok") + (dim ? " dim" : "") });
-      var c = el("circle", { class: "node-circle", cx: n.x, cy: n.y, r: n.r, style: bubbleColorStyle(path.concat([n.id]).join("/")) });
-      g.appendChild(c);
-      appendBubbleLabel(g, n.x, n.y, label, n.count + " blocks");
+      appendSphere(g, n.x, n.y, n.r, path.concat([n.id]).join("/"));
+      appendBubbleLabel(g, n.x, n.y, n.label, n.countText);
 
       g.addEventListener("click", function () { openPath(path.concat([n.id])); });
       g.addEventListener("mousemove", function (evt) {
-        showTooltip(evt, label, (meta ? meta.desc + " · " : "") + n.count + " blocks");
+        showTooltip(evt, n.label, (n.meta ? n.meta.desc + " · " : "") + n.countText);
       });
       g.addEventListener("mouseleave", hideTooltip);
       gNodes.appendChild(g);
@@ -1032,8 +1118,11 @@
     svg.setAttribute("height", height);
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
 
+    // The selected block is drawn 4 times bigger, so the layout must know it too.
     var nodes = sourceNodes.map(function (n) {
-      return { ref: n, id: n.id, r: 8 + Math.min(n.inEdges.length, 6) * 1.4 };
+      var r = (8 + Math.min(n.inEdges.length, 6) * 1.4) * (state.selected === n.id ? 4 : 1);
+      var labelText = n.version ? n.name + " v" + n.version : n.name;
+      return { ref: n, id: n.id, r: r, labelText: labelText, labelW: textWidth(labelText, "node-label") };
     });
     var byId = {}; nodes.forEach(function (n) { byId[n.id] = n; });
 
@@ -1057,18 +1146,16 @@
       var match = state.query && (n.id.toLowerCase().indexOf(state.query.toLowerCase()) !== -1 || ref.name.toLowerCase().indexOf(state.query.toLowerCase()) !== -1);
       var dim = state.query && !match;
       var sel = state.selected === n.id;
-      var renderR = sel ? n.r * 4 : n.r;
       var g = el("g", { class: "node severity-" + ref.severity + (dim ? " dim" : "") + (sel ? " selected" : "") });
-      var c = el("circle", { class: "node-circle", cx: n.x, cy: n.y, r: renderR, style: bubbleColorStyle(n.id) });
-      g.appendChild(c);
+      appendSphere(g, n.x, n.y, n.r, n.id);
       var icon = el("text", {
         class: "node-icon", x: n.x, y: n.y, "text-anchor": "middle", dy: "0.35em",
-        style: "font-size:" + Math.min(34, Math.max(8, renderR * 1.05)).toFixed(1) + "px"
+        style: "font-size:" + Math.min(34, Math.max(8, n.r * 1.05)).toFixed(1) + "px"
       });
       icon.textContent = fileEmoji(ref.file);
       g.appendChild(icon);
-      var label = el("text", { class: "node-label", x: n.x + renderR + 4, y: n.y + 3 });
-      label.textContent = ref.version ? ref.name + " v" + ref.version : ref.name;
+      var label = el("text", { class: "node-label", x: n.x + n.r + LABEL_GAP, y: n.y + 3 });
+      label.textContent = n.labelText;
       g.appendChild(label);
 
       g.addEventListener("click", function () { selectNode(ref.id); });
