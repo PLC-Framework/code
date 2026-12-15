@@ -11,14 +11,16 @@ TITLE = {"version":"v1.0","author":"cyanezf","family":"core/adt/priorityQueue", 
 //## Description
 //Priority Queue metadata, used by _priorityQueue. Do not write it.
 //The metadata array has lower bound 0 and the same length as the data array.
-//Element i holds three independent fields:
+//Element i holds four independent fields:
 //- heapIndex: data slot at heap position i.
 //- priority: priority of the data in slot i.
+//- sequence: arrival number of the data in slot i, used to dequeue equal priorities in arrival order.
 //- stackIndex: free data slot at stack position i.
 //--*)
    STRUCT
       heapIndex : DInt := -1;   // Data slot at this heap position; -1=Empty
       priority : DInt := 0;   // Priority of the data in this slot
+      sequence : UDInt := 0;   // Arrival number of the data in this slot
       stackIndex : DInt := 0;   // Free data slot at this stack position
    END_STRUCT;
 

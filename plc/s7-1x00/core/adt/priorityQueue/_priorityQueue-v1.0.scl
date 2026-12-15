@@ -39,6 +39,7 @@ VERSION : 1.0
    VAR CONSTANT 
       NIL : DInt := -1;   // Null index
       MIN_ELEMENTS : DInt := 3;   // Minimum number of elements of data and metadata
+      SEQUENCE_HALF_RANGE : UDInt := 2147483647;   // 2^31-1: a modular difference of arrival numbers above it means "older"
    END_VAR
 
 
@@ -72,7 +73,7 @@ Priority mode (`instance.priorityMode`):
 - 0: the highest number has the highest priority.
 - 1: the lowest number has the highest priority.
 
-Data with the same priority are not dequeued in arrival order.
+Data with the same priority are dequeued in arrival order (FIFO). The arrival number (`metadata[].sequence`) is a UDInt counter that wraps around: the order is kept while fewer than 2^31 enqueues separate the oldest and the newest data in the queue.
 
 ## Methods
 
@@ -183,6 +184,7 @@ Constants of the tag table `priorityQueue.EStatus`.
 	    FOR #i := #dataUpperLimit TO 0 BY -1 DO
 	      #metadata[#i].heapIndex := #NIL;
 	      #metadata[#i].priority := 0;
+	      #metadata[#i].sequence := 0;
 	      #metadata[#i].stackIndex := #i;
 	    END_FOR;
 	    
@@ -194,6 +196,7 @@ Constants of the tag table `priorityQueue.EStatus`.
 	    // priorityMode is a configuration attribute: it is not cleared, its value is stored to detect changes
 	    #instance._priorityMode := #instance.priorityMode;
 	    #instance._availableRegisterStackIndex := #dataUpperLimit;
+	    #instance._sequence := 0;
 	    #instance.isInitialized := TRUE;
 	    
 	    // Return done if method was called
@@ -262,8 +265,10 @@ Constants of the tag table `priorityQueue.EStatus`.
 	      // Decrease stack
 	      #instance._availableRegisterStackIndex -= 1;
 	      
-	      // Save priority of the slot
+	      // Save priority and arrival number of the slot
 	      #metadata[#slotIndex].priority := #buffer_priority;
+	      #metadata[#slotIndex].sequence := #instance._sequence;
+	      #instance._sequence += 1; // Wraps around after 16#FFFF_FFFF
 	      
 	      // Add slot at the end of the heap
 	      #metadata[#instance.length].heapIndex := #slotIndex;
@@ -276,7 +281,7 @@ Constants of the tag table `priorityQueue.EStatus`.
 	        #dataIndex := #metadata[#i].heapIndex;
 	        #dataParentIndex := #metadata[#heapParentIndex].heapIndex;
 	        
-	        // Check priority
+	        // Check priority: with the same priority the new slot does not move up, because it is the newest (arrival order)
 	        #swap := (NOT #instance.priorityMode AND #metadata[#dataIndex].priority > #metadata[#dataParentIndex].priority) OR
 	        (#instance.priorityMode AND #metadata[#dataIndex].priority < #metadata[#dataParentIndex].priority);
 	        
@@ -361,10 +366,12 @@ Constants of the tag table `priorityQueue.EStatus`.
 	          #leftChildIndex := (2 * #parentIndex) + 1;
 	          #rightChildIndex := #leftChildIndex + 1; // (2 * #parentIndex) + 2
 	          
-	          // Get next child: the right child exists only if it is inside the heap
+	          // Get next child: the right child exists only if it is inside the heap; with the same priority the oldest is selected
 	          #selectRightChild := (#rightChildIndex < #instance.length) AND (
 	          (NOT #instance.priorityMode AND #metadata[#metadata[#rightChildIndex].heapIndex].priority > #metadata[#metadata[#leftChildIndex].heapIndex].priority) OR
-	          (#instance.priorityMode AND #metadata[#metadata[#rightChildIndex].heapIndex].priority < #metadata[#metadata[#leftChildIndex].heapIndex].priority));
+	          (#instance.priorityMode AND #metadata[#metadata[#rightChildIndex].heapIndex].priority < #metadata[#metadata[#leftChildIndex].heapIndex].priority) OR
+	          (#metadata[#metadata[#rightChildIndex].heapIndex].priority = #metadata[#metadata[#leftChildIndex].heapIndex].priority AND
+	          (#metadata[#metadata[#rightChildIndex].heapIndex].sequence - #metadata[#metadata[#leftChildIndex].heapIndex].sequence) > #SEQUENCE_HALF_RANGE));
 	          
 	          IF #selectRightChild THEN
 	            #childIndex := #rightChildIndex;
@@ -372,10 +379,12 @@ Constants of the tag table `priorityQueue.EStatus`.
 	            #childIndex := #leftChildIndex;
 	          END_IF;
 	          
-	          // Swap heap
+	          // Swap heap: with the same priority the oldest moves up
 	          #swap :=
 	          (NOT #instance.priorityMode AND #metadata[#metadata[#parentIndex].heapIndex].priority < #metadata[#metadata[#childIndex].heapIndex].priority) OR
-	          (#instance.priorityMode AND #metadata[#metadata[#parentIndex].heapIndex].priority > #metadata[#metadata[#childIndex].heapIndex].priority);
+	          (#instance.priorityMode AND #metadata[#metadata[#parentIndex].heapIndex].priority > #metadata[#metadata[#childIndex].heapIndex].priority) OR
+	          (#metadata[#metadata[#parentIndex].heapIndex].priority = #metadata[#metadata[#childIndex].heapIndex].priority AND
+	          (#metadata[#metadata[#childIndex].heapIndex].sequence - #metadata[#metadata[#parentIndex].heapIndex].sequence) > #SEQUENCE_HALF_RANGE);
 	          
 	          IF #swap THEN
 	            #tmpIndex := #metadata[#parentIndex].heapIndex;

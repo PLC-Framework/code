@@ -13,7 +13,7 @@ TITLE = {"version":"v1.0","author":"cyanezf","family":"core/adt/priorityQueue", 
 //- Read only: length, total, isEmpty, isFull, isInitialized.
 //- Configuration: priorityMode. If it changes after initialization, every call returns 0x8007 until the change is rolled back or the queue is initialized.
 //- User defined: mutex, _priorityQueue does not use it.
-//- Private, do not write: _priorityMode, _availableRegisterStackIndex.
+//- Private, do not write: _priorityMode, _availableRegisterStackIndex, _sequence.
 //--*)
    STRUCT
       length : DInt := 0;   // Current length of the queue
@@ -25,6 +25,7 @@ TITLE = {"version":"v1.0","author":"cyanezf","family":"core/adt/priorityQueue", 
       priorityMode : Bool := 0;   // 0= The highest priority is the highest number; 1= The highest priority is the lowest number
       _priorityMode : Bool;   // Private: priorityMode at initialization, used to detect changes (0x8007)
       _availableRegisterStackIndex : DInt := -1;   // Private: top of the free slot stack (metadata[].stackIndex); -1=No free slot
+      _sequence : UDInt := 0;   // Private: arrival number of the next enqueued data (metadata[].sequence)
    END_STRUCT;
 
 END_TYPE
