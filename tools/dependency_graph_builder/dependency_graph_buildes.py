@@ -23,8 +23,8 @@ native AUTHOR and FAMILY must also equal the TITLE's "author" and
 to its name and the version in its metadata.
 
 core.json is written whatever it found, so every finding can be read
-there; the console names each error, and the script exits with 1 when
-there is any.
+there; the console details each error and each warning, and the script
+exits with 1 when there is any error.
 
 The shape of that metadata and of the graph written out lives in
 the models package — this script only fills those objects in and
@@ -533,15 +533,30 @@ def plural(count: int, word: str) -> str:
     return f"{count} {word}" + ("" if count == 1 else "s")
 
 
+def report_details(report: Report) -> list[str]:
+    """A report's fields beyond its level, type and message, as "key: value" under
+    the names core.json gives them, so the console and the file read alike."""
+    details = []
+    for key, value in report.to_json().items():
+        if key in ("level", "type", "message"):
+            continue
+        if isinstance(value, list):
+            value = ", ".join(value)
+        details.append(f"{key}: {'null' if value is None else value}")
+    return details
+
+
 def summarise(core_dir: Path, graph: Graph) -> int:
-    """One line per family, then every error by name - the reports array holds the
-    rest. Returns how many errors there were."""
+    """One line per family, then every error and every warning with its details -
+    the reports array holds the infos too. Returns how many errors there were."""
     errors = [r for r in graph.reports if r.level == "error"]
-    warnings = sum(1 for r in graph.reports if r.level == "warning")
+    warnings = [r for r in graph.reports if r.level == "warning"]
     print(f"{core_dir.as_posix()}: {plural(len(graph.nodes), 'node')}, "
-          f"{plural(len(errors), 'error')}, {plural(warnings, 'warning')}")
-    for r in errors:
-        print(f"  error  {r.type}  {r.message}")
+          f"{plural(len(errors), 'error')}, {plural(len(warnings), 'warning')}")
+    for r in errors + warnings:
+        print(f"  {r.level:<7}  {r.type}  {r.message}")
+        for detail in report_details(r):
+            print(f"{'':11}{detail}")
     return len(errors)
 
 

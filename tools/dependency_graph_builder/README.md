@@ -104,12 +104,17 @@ A dependency matching neither is reported as `unknown-dependency` — either add
 
 ## Output
 
-`core.json` is written whatever the run found, so every diagnostic can be read in its `reports` array. The console gets one line per family and every **error** by name; warnings and infos are counted, and read in `core.json` or the viewer:
+`core.json` is written whatever the run found, so every diagnostic can be read in its `reports` array. The console gets one line per family, then every **error** and every **warning** with its details: the report's other fields, one per line, under the names `core.json` gives them (lists joined with commas, an absent value as `null`). Infos are read in `core.json` or the viewer:
 
 ```shell
 Run
-plc/s7-1x00/core: 268 nodes, 1 error, 0 warnings
-  error  header-mismatch  "__jxd1_moveAbsolute-v1.1": the header says AUTHOR "aripoll", the TITLE "cyanezf".
+plc/s7-1x00/core: 272 nodes, 1 error, 1 warning
+  error    broken-deprecation  "system-v2.0" has deprecatedBy "system-3.0", which does not match any file.
+           file: plc/s7-1x00/core/system/system-v2.0.xlsx
+           deprecatedBy: system-3.0
+  warning  unknown-dependency  "stackInstanceAttributes-v1.1" is not defined in the repo and not listed in plc-system.json or plc-untracked.json.
+           dependency: stackInstanceAttributes-v1.1
+           usedBy: _stack-v1.2
 Done
 ```
 
