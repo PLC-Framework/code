@@ -104,7 +104,7 @@ Constants of the tag table `priorityQueue.EStatus`.
 | FALSE | 0x8000 | `8000_METADATA_LOWER_LIMIT_NOT_ZERO`: Error - Lower limit of metadata array is not zero |
 | FALSE | 0x8001 | `8001_METADATA_UPPER_LIMIT_LESS_THAN_THREE`: Error - Metadata array has less than three elements |
 | FALSE | 0x8002 | `8002_DATA_IS_NOT_ARRAY`: Error - Data is not an array |
-| FALSE | 0x8003 | `8003_DATA_IS_NOT_VALID_ARRAY`: Error - Data array is not valid |
+| FALSE | 0x8003 | `8003_BUFFER_DATA_TYPE_MISMATCH`: Error - Type of `buffer_data` does not match the elements of `data` |
 | FALSE | 0x8004 | `8004_DATA_AND_METADATA_DIFF_LEN`: Error - Data array and Metadata array have different length |
 | FALSE | 0x8005 | `8005_DATA_ARRAY_LESS_THAN_THREE`: Error - Data array has less than three elements |
 | FALSE | 0x8006 | `8006_DATA_METADATA_TOTAL_DIFF_LEN`: Error - Length of data and metadata differs from `instance.total`, initialize the queue |
@@ -114,6 +114,7 @@ Constants of the tag table `priorityQueue.EStatus`.
 | FALSE | 0x8020 | `8020_ERROR_MOVE_BUFFER_TO_DATA`: Error - Movement from buffer to data |
 | FALSE | 0x8021 | `8021_ERROR_MOVE_DATA_TO_BUFFER`: Error - Movement from data to buffer |
 | FALSE | 0x8033 | `8033_AVAILABLE_STACK_CORRUPTION`: Error - Free slot stack corruption |
+| FALSE | 0x8034 | `8034_HEAP_CORRUPTION`: Error - Heap root does not point to a valid data slot |
 | FALSE | 0x8FFF | `8FFF_UNKNOWN_METHOD`: Error - Unknown method |
 
 --*)
@@ -173,12 +174,12 @@ Constants of the tag table `priorityQueue.EStatus`.
 	    
 	    #dataUpperLimit := #dataLength - 1;
 	    
-	    // Check data - array limits
-      IF TypeOf(#buffer_data) <> TypeOfElements(#data) THEN
-        #_priorityQueue := "priorityQueue.EStatus.8003_DATA_IS_NOT_VALID_ARRAY";
-        ENO := FALSE;
-        RETURN;
-      END_IF;
+	    // Check buffer_data - same type as the elements of data
+	    IF TypeOf(#buffer_data) <> TypeOfElements(#data) THEN
+	      #_priorityQueue := "priorityQueue.EStatus.8003_BUFFER_DATA_TYPE_MISMATCH";
+	      ENO := FALSE;
+	      RETURN;
+	    END_IF;
 	    
 	    // Initialize metadata
 	    FOR #i := #dataUpperLimit TO 0 BY -1 DO
@@ -328,8 +329,13 @@ Constants of the tag table `priorityQueue.EStatus`.
 	        RETURN;
 	      END_IF;
 	      
-	      // Get slot of the highest priority data (heap root)
+	      // Get slot of the highest priority data (heap root) and check it
 	      #slotIndex := #metadata[0].heapIndex;
+	      IF #slotIndex <= #NIL OR #slotIndex >= #instance.total THEN
+	        #_priorityQueue := "priorityQueue.EStatus.8034_HEAP_CORRUPTION";
+	        ENO := FALSE;
+	        RETURN;
+	      END_IF;
 	      
 	      // Move from data to buffer
 	      #retVal := MOVE_BLK_VARIANT(SRC := #data,
@@ -421,10 +427,18 @@ Constants of the tag table `priorityQueue.EStatus`.
 	        RETURN;
 	      END_IF;
 	      
+	      // Get slot of the highest priority data (heap root) and check it
+	      #slotIndex := #metadata[0].heapIndex;
+	      IF #slotIndex <= #NIL OR #slotIndex >= #instance.total THEN
+	        #_priorityQueue := "priorityQueue.EStatus.8034_HEAP_CORRUPTION";
+	        ENO := FALSE;
+	        RETURN;
+	      END_IF;
+	      
 	      // Move from data to buffer
 	      #retVal := MOVE_BLK_VARIANT(SRC := #data,
 	                                  COUNT := 1,
-	                                  SRC_INDEX := #metadata[0].heapIndex,
+	                                  SRC_INDEX := #slotIndex,
 	                                  DEST_INDEX := 0,
 	                                  DEST => #buffer_data);
 	      
@@ -436,7 +450,7 @@ Constants of the tag table `priorityQueue.EStatus`.
 	      END_IF;
 	      
 	      // Read priority
-	      #buffer_priority := #metadata[#metadata[0].heapIndex].priority;
+	      #buffer_priority := #metadata[#slotIndex].priority;
 	      
 	      // Return done
 	      #_priorityQueue := "priorityQueue.EStatus.0000_DONE";
