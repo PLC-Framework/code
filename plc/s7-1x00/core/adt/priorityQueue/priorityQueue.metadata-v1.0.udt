@@ -1,0 +1,21 @@
+﻿TYPE "priorityQueue.metadata"
+TITLE = {"version":"v1.0","author":"cyanezf","family":"core/adt/priorityQueue", "status": "current", "deprecatedBy": null, "dependencies":[]}
+VERSION : 0.1
+//(*--
+//# Documentation
+//## Log
+//| version | date | author | description |
+//|:-------:|:----:|:------:|:------------|
+//| v1.0 | 2025-12-26 | cyanezf | First version |
+//
+//## Description
+//Priority Queue metadata
+//--*)
+   STRUCT
+      heapIndex : DInt := -1;   // Heap data index
+      priority : DInt := 0;   // Data priority
+      stackIndex : DInt := 0;   // Available register stack index (slot)
+   END_STRUCT;
+
+END_TYPE
+
