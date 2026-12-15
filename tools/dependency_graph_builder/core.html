@@ -551,8 +551,8 @@
       <div class="tabs" id="tabs"></div>
       <div class="crumb" id="crumb"></div>
       <div class="legend" id="legend">
-        <span class="legend-item"><span class="dot critical"></span>Needs attention (pin, mismatch, broken link)</span>
-        <span class="legend-item"><span class="dot warn"></span>Deprecated, or depends on a deprecated / uncataloged block</span>
+        <span class="legend-item"><span class="dot critical"></span>Has an error (see Reports)</span>
+        <span class="legend-item"><span class="dot warn"></span>Has a warning (see Reports)</span>
         <span class="legend-item"><span class="dot" style="background:var(--status-info)"></span>Only external dependencies</span>
         <span class="legend-item"><span class="dot ok"></span>No issues</span>
       </div>
@@ -615,6 +615,7 @@
   }
 
   var nodesById = {};
+  var nodesByFile = {};
   RAW.nodes.forEach(function (n) {
     n.pathSegs = pathSegments(n.file);
     n.module = n.pathSegs.length ? n.pathSegs[0] : "other";
@@ -623,6 +624,20 @@
     n.outEdges = [];
     n.inEdges = [];
     nodesById[n.id] = n;
+    nodesByFile[n.file] = n.id;
+  });
+
+  // The worst report level of each node, from the script's own reports: a
+  // report names its node by file, or by the blocks that use a dependency.
+  // Infos are left out: they are not something to fix.
+  var reportLevelById = {};
+  function markReportLevel(id, level) {
+    if (reportLevelById[id] !== "error") reportLevelById[id] = level;
+  }
+  RAW.reports.forEach(function (r) {
+    if (r.level !== "error" && r.level !== "warning") return;
+    if (r.file && nodesByFile[r.file]) markReportLevel(nodesByFile[r.file], r.level);
+    (r.usedBy || []).forEach(function (id) { markReportLevel(id, r.level); });
   });
 
   RAW.edges.forEach(function (e) {
@@ -631,16 +646,13 @@
   });
 
   RAW.nodes.forEach(function (n) {
-    n.hasAmbiguous = n.outEdges.some(function (e) { return e.ambiguous; });
     n.hasExternal = n.outEdges.some(function (e) { return e.external; });
-    n.hasUnknownDep = n.outEdges.some(function (e) { return e.kind === "unknown"; });
     n.hasBrokenDeprecation = !!(n.deprecatedBy && !nodesById[n.deprecatedBy]);
-    n.dependsOnDeprecated = n.outEdges.some(function (e) {
-      return e.resolved && nodesById[e.to] && nodesById[e.to].isLegacy;
-    });
     var onlyKnownExternal = n.outEdges.length > 0 && n.outEdges.every(function (e) { return e.external && e.kind !== "unknown"; });
-    n.severity = (n.hasAmbiguous || n.isMismatch || n.hasBrokenDeprecation) ? "critical"
-      : (n.isLegacy || n.dependsOnDeprecated || n.hasUnknownDep) ? "warn"
+    // Red for an error, orange for a warning: a deprecated block is not a problem by itself
+    var level = reportLevelById[n.id];
+    n.severity = level === "error" ? "critical"
+      : level === "warning" ? "warn"
       : onlyKnownExternal ? "info"
       : "ok";
   });
@@ -744,9 +756,6 @@
     if (s.reportType) el.addEventListener("click", function () { renderReports(s.reportType); });
     statRow.appendChild(el);
   });
-
-  var nodesByFile = {};
-  RAW.nodes.forEach(function (n) { nodesByFile[n.file] = n.id; });
 
   // ---------------- state ----------------
   var state = { level: "overview", path: [], selected: null, query: "", reportFilter: null };
