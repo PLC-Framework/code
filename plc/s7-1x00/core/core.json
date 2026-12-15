@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T17:17:04+00:00",
+  "generatedAt": "2026-12-15T17:32:47+00:00",
   "nodes": [
     {
       "id": "EAdtConstants-v1.1",
@@ -2182,7 +2182,7 @@
       "base": "system",
       "version": "2.0",
       "status": "deprecated",
-      "deprecatedBy": "system-3.0",
+      "deprecatedBy": "system-v3.0",
       "file": "plc/s7-1x00/core/system/system-v2.0.xlsx",
       "dependencies": [],
       "interface": null
@@ -9120,7 +9120,7 @@
       "file": "plc/s7-1x00/core/communication/log/_plcLogAddEvent-v1.0.scl",
       "dependencies": [
         "plcLogBuffer-v1.0",
-        "queueInstanceAttributes-v3.0",
+        "queue.instanceAttributes-v3.0",
         "_queue-v3.0",
         "_replaceCharInString-v1.0",
         "_dtlToString-v1.3"
@@ -9152,7 +9152,7 @@
           },
           {
             "name": "queue",
-            "type": "\"queueInstanceAttributes\""
+            "type": "\"queue.instanceAttributes\""
           },
           {
             "name": "records",
@@ -9177,7 +9177,7 @@
       "file": "plc/s7-1x00/core/communication/log/_plcLogAddEvent-v1.1.scl",
       "dependencies": [
         "plcLogBuffer-v1.0",
-        "queueInstanceAttributes-v3.0",
+        "queue.instanceAttributes-v3.0",
         "_queue-v3.0",
         "_replaceCharInString-v1.0",
         "_dtlToString-v1.4"
@@ -9209,7 +9209,7 @@
           },
           {
             "name": "queue",
-            "type": "\"queueInstanceAttributes\""
+            "type": "\"queue.instanceAttributes\""
           },
           {
             "name": "records",
@@ -9234,7 +9234,7 @@
       "file": "plc/s7-1x00/core/communication/log/_plcLogSender-v1.0.scl",
       "dependencies": [
         "plcLogBuffer-v1.0",
-        "queueInstanceAttributes-v3.0",
+        "queue.instanceAttributes-v3.0",
         "tcpCommunicationControl-v1.0",
         "_tcpCommunication-v2.2",
         "_queue-v3.0",
@@ -9267,7 +9267,7 @@
         "inout": [
           {
             "name": "queue",
-            "type": "\"queueInstanceAttributes\""
+            "type": "\"queue.instanceAttributes\""
           },
           {
             "name": "records",
@@ -10678,7 +10678,7 @@
     },
     {
       "id": "queue.instanceAttributes-v3.0",
-      "name": "queueInstanceAttributes",
+      "name": "queue.instanceAttributes",
       "kind": "PlcStruct",
       "base": "queue.instanceAttributes",
       "version": "3.0",
@@ -10752,7 +10752,7 @@
     },
     {
       "id": "stack.instanceAttributes-v1.1",
-      "name": "stackInstanceAttributes",
+      "name": "stack.instanceAttributes",
       "kind": "PlcStruct",
       "base": "stack.instanceAttributes",
       "version": "1.1",
@@ -10772,7 +10772,7 @@
       "deprecatedBy": null,
       "file": "plc/s7-1x00/core/adt/stack/_stack-v1.2.scl",
       "dependencies": [
-        "stackInstanceAttributes-v1.1",
+        "stack.instanceAttributes-v1.1",
         "MOVE_BLK_VARIANT"
       ],
       "interface": {
@@ -10786,7 +10786,7 @@
         "inout": [
           {
             "name": "instance",
-            "type": "\"stackInstanceAttributes\""
+            "type": "\"stack.instanceAttributes\""
           },
           {
             "name": "data",
@@ -12598,11 +12598,9 @@
     },
     {
       "from": "_plcLogAddEvent-v1.0",
-      "to": "queueInstanceAttributes-v3.0",
-      "resolved": false,
-      "ambiguous": false,
-      "external": true,
-      "kind": "unknown"
+      "to": "queue.instanceAttributes-v3.0",
+      "resolved": true,
+      "ambiguous": false
     },
     {
       "from": "_plcLogAddEvent-v1.0",
@@ -12630,11 +12628,9 @@
     },
     {
       "from": "_plcLogAddEvent-v1.1",
-      "to": "queueInstanceAttributes-v3.0",
-      "resolved": false,
-      "ambiguous": false,
-      "external": true,
-      "kind": "unknown"
+      "to": "queue.instanceAttributes-v3.0",
+      "resolved": true,
+      "ambiguous": false
     },
     {
       "from": "_plcLogAddEvent-v1.1",
@@ -12662,11 +12658,9 @@
     },
     {
       "from": "_plcLogSender-v1.0",
-      "to": "queueInstanceAttributes-v3.0",
-      "resolved": false,
-      "ambiguous": false,
-      "external": true,
-      "kind": "unknown"
+      "to": "queue.instanceAttributes-v3.0",
+      "resolved": true,
+      "ambiguous": false
     },
     {
       "from": "_plcLogSender-v1.0",
@@ -13068,11 +13062,9 @@
     },
     {
       "from": "_stack-v1.2",
-      "to": "stackInstanceAttributes-v1.1",
-      "resolved": false,
-      "ambiguous": false,
-      "external": true,
-      "kind": "unknown"
+      "to": "stack.instanceAttributes-v1.1",
+      "resolved": true,
+      "ambiguous": false
     },
     {
       "from": "_stack-v1.2",
@@ -13084,29 +13076,6 @@
     }
   ],
   "reports": [
-    {
-      "level": "warning",
-      "type": "name-mismatch",
-      "message": "File name \"queue.instanceAttributes\" does not match declared TIA symbol \"queueInstanceAttributes\".",
-      "file": "plc/s7-1x00/core/adt/queue/queue.instanceAttributes-v3.0.udt",
-      "base": "queue.instanceAttributes",
-      "name": "queueInstanceAttributes"
-    },
-    {
-      "level": "warning",
-      "type": "name-mismatch",
-      "message": "File name \"stack.instanceAttributes\" does not match declared TIA symbol \"stackInstanceAttributes\".",
-      "file": "plc/s7-1x00/core/adt/stack/stack.instanceAttributes-v1.1.udt",
-      "base": "stack.instanceAttributes",
-      "name": "stackInstanceAttributes"
-    },
-    {
-      "level": "error",
-      "type": "broken-deprecation",
-      "message": "\"system-v2.0\" has deprecatedBy \"system-3.0\", which does not match any file.",
-      "file": "plc/s7-1x00/core/system/system-v2.0.xlsx",
-      "deprecatedBy": "system-3.0"
-    },
     {
       "level": "info",
       "type": "system-dependency",
@@ -13598,17 +13567,6 @@
       ]
     },
     {
-      "level": "warning",
-      "type": "unknown-dependency",
-      "message": "\"queueInstanceAttributes-v3.0\" is not defined in the repo and not listed in plc-system.json or plc-untracked.json.",
-      "dependency": "queueInstanceAttributes-v3.0",
-      "usedBy": [
-        "_plcLogAddEvent-v1.0",
-        "_plcLogAddEvent-v1.1",
-        "_plcLogSender-v1.0"
-      ]
-    },
-    {
       "level": "info",
       "type": "untracked-dependency",
       "message": "\"sick_ahm36_status\" is a block outside core/ (listed in plc-untracked.json).",
@@ -13624,15 +13582,6 @@
       "dependency": "sick_dx35",
       "usedBy": [
         "bwu4067CustomInput16bytes-v1.0"
-      ]
-    },
-    {
-      "level": "warning",
-      "type": "unknown-dependency",
-      "message": "\"stackInstanceAttributes-v1.1\" is not defined in the repo and not listed in plc-system.json or plc-untracked.json.",
-      "dependency": "stackInstanceAttributes-v1.1",
-      "usedBy": [
-        "_stack-v1.2"
       ]
     }
   ]
