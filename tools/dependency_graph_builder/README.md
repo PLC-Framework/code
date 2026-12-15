@@ -1,6 +1,6 @@
 # Dependency graph
 
-`run.py` builds a dependency graph between `core/` blocks (`.scl`, `.udt` and the `E*.xlsx` constant tables), reading the JSON metadata embedded in each of them. It only reads under `--root` (`plc/` by default) — it never modifies source files.
+`run.py` builds a dependency graph between `core/` blocks (`.scl`, `.udt` and the `.xlsx` tables exported from TIA), reading the JSON metadata embedded in each of them. It only reads under `--root` (`plc/` by default) — it never modifies source files.
 
 Each PLC family has its own `core/` folder (e.g. `plc/s7-1x00/core/`). The script finds every folder named `core` under `--root` and builds an **independent graph per family** — blocks from different families are never mixed together. For each `core/` folder found, it writes `core.json` and `core.html` **directly inside that folder**.
 
@@ -35,9 +35,9 @@ then open `http://localhost:8000/core.html`.
 | Kind          | Becomes a node when                                     | Where its metadata lives                                             |
 | :------------ | :------------------------------------------------------ | :------------------------------------------------------------------- |
 | `.scl`/`.udt` | always                                                   | the `TITLE` line, right below the declaration                        |
-| `.xlsx`       | the file name starts with `E` (a TIA constant table)     | the `Constants` sheet, in the `Comment` cell of the row naming the table |
+| `.xlsx`       | its `Constants` sheet has a row whose `Name` is the file name without `-vX.Y` (a TIA tag table) | the `Comment` cell of that row |
 
-Anything else under `core/` is ignored, workbooks included: `system-v3.0.xlsx` and `jxc-alarm-list-v1.0.xlsx` are not constant tables, so they stay out of the graph.
+Anything else under `core/` is ignored, workbooks included: a workbook without that row stays out of the graph, such as `jxc-alarm-list-v1.0.xlsx`, a text list with no `Constants` sheet.
 
 ## Metadata expected in each file
 
@@ -46,13 +46,13 @@ FUNCTION "_priorityQueue" : Int
 TITLE = {"version":"v1.0","author":"cyanezf","family":"core/adt/priority-queue","status":"current","deprecatedBy":null,"dependencies":["priorityQueueInstanceAttributes-v1.0","MOVE_BLK_VARIANT"]}
 ```
 
-In an `E*.xlsx` the same object sits in the `Constants` sheet instead — usually row 2, right under the header, with the table symbol in `Name` and the metadata in `Comment`:
+In an `.xlsx` the same object sits in the `Constants` sheet instead — usually row 2, right under the header, with the table symbol in `Name` (the file name without `-vX.Y`: `priorityQueue.EStatus` in `priorityQueue.EStatus-v1.0.xlsx`) and the metadata in `Comment`:
 
-| Name           | Path                       | Data Type | Value | Comment                                      |
-| :------------- | :------------------------- | :-------- | :---- | :------------------------------------------- |
-| `EQueueMethod` | `core\adt\queue\EQueue...` | `Bool`    | `0`   | `{"version":"v3.0","author":"cyanezf",...}`  |
+| Name                    | Path                                  | Data Type | Value | Comment                                      |
+| :---------------------- | :------------------------------------ | :-------- | :---- | :------------------------------------------- |
+| `priorityQueue.EStatus` | `core\adt\priorityQueue\priorityQ...` | `Bool`    | `0`   | `{"version":"v1.0","author":"cyanezf",...}`  |
 
-The script looks that row up by content, not by a fixed position, so an extra column or an extra header row does not break it.
+The script looks that row up by its `Name` and the metadata by content, not by a fixed position, so an extra column or an extra header row does not break it.
 
 Every block under `core/` carries the same six keys, in that order:
 
@@ -86,7 +86,7 @@ VERSION : 3.0
 | :------ | :----------------------------------------------------------------------- | :--------------------------------------------- |
 | `.scl`  | the name's `-vX.Y`, the TITLE's `"vX.Y"` and the header's `X.Y`         | the TITLE's `author` and `family` equal the header's `AUTHOR` and `FAMILY` |
 | `.udt`  | the name's `-vX.Y` and the TITLE's `"vX.Y"`                             | not checked — a `.udt` has no such header      |
-| `E*.xlsx` | the name's `-vX.Y` and the metadata's `"vX.Y"`, when it has both       | not checked                                    |
+| `.xlsx` | the name's `-vX.Y` and the metadata's `"vX.Y"`, when it has both         | not checked                                    |
 
 - **The file name is the reference for the version**, being what the graph resolves on: the TITLE and the header are each compared with it rather than with each other, so a report names the one that is wrong. For author and family the TITLE is the reference.
 - **A `.udt`'s header is not read**, even when it carries a `VERSION :` line: TIA's own number for a type is not what the core versions it by — the two in the core that had one, `mlg2proPdi-v1.0.udt` and `mlg2proPdo-v1.0.udt`, said `0.1` there beside a TITLE of `v1.0`.
@@ -131,8 +131,8 @@ Done
 | Field          | Description                                                                         |
 | :------------- | :------------------------------------------------------------------------------------ |
 | `id`           | File name without extension (e.g. `_priorityQueue-v1.0`).                             |
-| `name`         | TIA symbol: declared on the first line (`FUNCTION "_priorityQueue"` → `_priorityQueue`), or the `Name` cell for an `E*.xlsx`. |
-| `kind`         | What the node is, from its declaration: `"FB"` (`FUNCTION_BLOCK`), `"FC"` (`FUNCTION`), `"OB"` (`ORGANIZATION_BLOCK`), `"DB"` (`DATA_BLOCK`), `"PlcStruct"` (`TYPE`), or `"PlcTagTable"` for an `E*.xlsx`. The TIA Portal Add-Ins' own words for an object's kind. Not to be confused with an edge's `kind`, which says what an unresolved dependency is. |
+| `name`         | TIA symbol: declared on the first line (`FUNCTION "_priorityQueue"` → `_priorityQueue`), or the `Name` cell for an `.xlsx`. |
+| `kind`         | What the node is, from its declaration: `"FB"` (`FUNCTION_BLOCK`), `"FC"` (`FUNCTION`), `"OB"` (`ORGANIZATION_BLOCK`), `"DB"` (`DATA_BLOCK`), `"PlcStruct"` (`TYPE`), or `"PlcTagTable"` for an `.xlsx`. The TIA Portal Add-Ins' own words for an object's kind. Not to be confused with an edge's `kind`, which says what an unresolved dependency is. |
 | `base`         | `id` with the `-vX.Y` suffix stripped. Used to resolve unversioned dependency references. |
 | `version`      | Version extracted from the file name, **without** the leading `v` (`"1.0"`), or `null` if it has no `-vX.Y` suffix. |
 | `status`       | `"current"` or `"deprecated"`, from `TITLE` (defaults to `"current"`).                |

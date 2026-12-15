@@ -8,9 +8,11 @@ library. Read-only: never edits any source file under --root.
 Three kinds of file take part, each carrying the same metadata object:
 
     .scl / .udt   on the TITLE line, right below the declaration
-    E*.xlsx       in the "Constants" sheet, on the row naming the table
-                  (constant tables exported from TIA; workbooks whose
-                  name does not start with "E" are ignored)
+    .xlsx         in the "Constants" sheet, in the Comment cell of the
+                  row whose Name is the file name without its -vX.Y
+                  suffix (tables exported from TIA: "priorityQueue.EStatus"
+                  in priorityQueue.EStatus-v1.0.xlsx); a workbook without
+                  that row is ignored
 
 What a source says about itself has to agree, and every disagreement
 is an error. The -vX.Y suffix of the file name is the reference for the
@@ -62,9 +64,8 @@ VIEWER_TEMPLATE = SCRIPT_DIR / "core.html"
 
 SOURCE_SUFFIXES = (".scl", ".udt")
 WORKBOOK_SUFFIX = ".xlsx"
-WORKBOOK_PREFIX = "E"          # only the E* constant tables are part of the graph
 CONSTANTS_SHEET = "Constants"
-NAME_COLUMN = 1                # "Name" — holds the table symbol, e.g. "EQueueMethod"
+NAME_COLUMN = 1                # "Name" — holds the table symbol, e.g. "priorityQueue.EStatus"
 
 NAME_RE = re.compile(
     r'^\s*(FUNCTION_BLOCK|FUNCTION|TYPE|DATA_BLOCK|ORGANIZATION_BLOCK)\s+"([^"]+)"',
@@ -301,18 +302,25 @@ def check_workbook(node: Node, meta: BlockMetadata) -> list[Report]:
     return []
 
 
+def split_version(stem: str) -> tuple[str, Optional[str]]:
+    """A file stem and its -vX.Y suffix taken apart: ("priorityQueue.EStatus", "1.0")
+    from "priorityQueue.EStatus-v1.0", (stem, None) when it carries no version."""
+    ver_match = VERSION_SUFFIX_RE.match(stem)
+    return (ver_match.group("base"), ver_match.group("version")) if ver_match else (stem, None)
+
+
 def make_node(path: Path, name: str, kind: Kind, meta: BlockMetadata,
               interface: Optional[BlockInterface] = None) -> Node:
     """Assemble a node: the id and version come from the file name, the kind from
     its declaration, the rest from the metadata the file declares."""
     stem = path.stem
-    ver_match = VERSION_SUFFIX_RE.match(stem)
+    base, version = split_version(stem)
     return Node(
         id=stem,
         name=name,
         kind=kind,
-        base=ver_match.group("base") if ver_match else stem,
-        version=ver_match.group("version") if ver_match else None,
+        base=base,
+        version=version,
         status=meta.status,
         deprecated_by=meta.deprecated_by,
         file=path.as_posix(),
@@ -359,30 +367,25 @@ def parse_source(path: Path):
 
 
 def parse_workbook(path: Path):
-    """E*.xlsx: in the Constants sheet, the row that names the table also
-    carries the metadata in its Comment cell — usually row 2, right under
-    the header. Look it up by content rather than by a fixed column, so a
-    table with an extra column still works."""
+    """.xlsx: in the Constants sheet, the row whose Name is the file name
+    without its -vX.Y suffix names the table, and its Comment cell carries
+    the metadata — usually row 2, right under the header. A workbook
+    without that row stays out of the graph. The metadata is looked up by
+    content rather than by a fixed column, so a table with an extra column
+    still works."""
     try:
         rows = xlsx.sheet_rows(path, CONSTANTS_SHEET)
     except xlsx.XlsxError:
         return None
 
-    meta_row, meta_text = None, ""
-    for row_number in sorted(rows):
-        for _, value in sorted(rows[row_number].items()):
-            candidate = value.strip()
-            if candidate.startswith("{") and '"dependencies"' in candidate:
-                meta_row, meta_text = row_number, candidate
-                break
-        if meta_text:
-            break
-
-    row = rows.get(meta_row) if meta_row else rows.get(2)
-    name = (row or {}).get(NAME_COLUMN, "").strip()
-    if not name:
+    name, _ = split_version(path.stem)
+    row = next((rows[number] for number in sorted(rows)
+                if rows[number].get(NAME_COLUMN, "").strip() == name), None)
+    if row is None:
         return None
 
+    meta_text = next((value.strip() for _, value in sorted(row.items())
+                      if value.strip().startswith("{") and '"dependencies"' in value), "")
     meta = parse_metadata(meta_text)
     node = make_node(path, name, WORKBOOK_KIND, meta)
     return node, meta, check_workbook(node, meta)
@@ -394,7 +397,7 @@ def parse_file(path: Path):
     suffix = path.suffix.lower()
     if suffix in SOURCE_SUFFIXES:
         return parse_source(path)
-    if suffix == WORKBOOK_SUFFIX and path.name.startswith(WORKBOOK_PREFIX):
+    if suffix == WORKBOOK_SUFFIX:
         return parse_workbook(path)
     return None
 
