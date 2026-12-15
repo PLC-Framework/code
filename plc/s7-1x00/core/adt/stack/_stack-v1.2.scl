@@ -1,5 +1,5 @@
 ﻿FUNCTION "_stack" : Int
-TITLE = {"version":"v1.2","author":"cyanezf","family":"core/adt/stack","status": "current", "deprecatedBy": null, "dependencies" : ["stackInstanceAttributes-v1.1", "MOVE_BLK_VARIANT"]}
+TITLE = {"version":"v1.2","author":"cyanezf","family":"core/adt/stack","status": "current", "deprecatedBy": null, "dependencies" : ["stack.instanceAttributes-v1.1", "MOVE_BLK_VARIANT"]}
 { S7_Optimized_Access := 'TRUE' }
 AUTHOR : cyanezf
 FAMILY : 'core/adt/stack'
@@ -10,7 +10,7 @@ VERSION : 1.2
    END_VAR
 
    VAR_IN_OUT 
-      instance : "stackInstanceAttributes";   // Stack instance
+      instance : "stack.instanceAttributes";   // Stack instance
       data : Variant;   // Data array of type <E>
       buffer : Variant;   // Buffer data of type <E>
    END_VAR

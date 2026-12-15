@@ -1,4 +1,4 @@
-﻿TYPE "stackInstanceAttributes"
+﻿TYPE "stack.instanceAttributes"
 TITLE = {"version":"v1.1","author":"cyanezf","family":"core/adt/stack","status": "current", "deprecatedBy": null, "dependencies":[]}
 
 //(*--
