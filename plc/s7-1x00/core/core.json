@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T15:33:36+00:00",
+  "generatedAt": "2026-12-15T17:17:04+00:00",
   "nodes": [
     {
       "id": "EAdtConstants-v1.1",
@@ -2174,6 +2174,30 @@
         "inout": [],
         "return": "Bool"
       }
+    },
+    {
+      "id": "system-v2.0",
+      "name": "system",
+      "kind": "PlcTagTable",
+      "base": "system",
+      "version": "2.0",
+      "status": "deprecated",
+      "deprecatedBy": "system-3.0",
+      "file": "plc/s7-1x00/core/system/system-v2.0.xlsx",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "system-v3.0",
+      "name": "system",
+      "kind": "PlcTagTable",
+      "base": "system",
+      "version": "3.0",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/system/system-v3.0.xlsx",
+      "dependencies": [],
+      "interface": null
     },
     {
       "id": "_background-v3.1",
@@ -10544,6 +10568,30 @@
       }
     },
     {
+      "id": "priorityQueue.EMethod-v1.0",
+      "name": "priorityQueue.EMethod",
+      "kind": "PlcTagTable",
+      "base": "priorityQueue.EMethod",
+      "version": "1.0",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/adt/priorityQueue/priorityQueue.EMethod-v1.0.xlsx",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "priorityQueue.EStatus-v1.0",
+      "name": "priorityQueue.EStatus",
+      "kind": "PlcTagTable",
+      "base": "priorityQueue.EStatus",
+      "version": "1.0",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/adt/priorityQueue/priorityQueue.EStatus-v1.0.xlsx",
+      "dependencies": [],
+      "interface": null
+    },
+    {
       "id": "priorityQueue.instanceAttributes-v1.0",
       "name": "priorityQueue.instanceAttributes",
       "kind": "PlcStruct",
@@ -10579,7 +10627,9 @@
       "dependencies": [
         "priorityQueue.instanceAttributes-v1.0",
         "priorityQueue.metadata-v1.0",
-        "MOVE_BLK_VARIANT"
+        "MOVE_BLK_VARIANT",
+        "priorityQueue.EMethod-v1.0",
+        "priorityQueue.EStatus-v1.0"
       ],
       "interface": {
         "input": [
@@ -10615,38 +10665,26 @@
       }
     },
     {
-      "id": "EQueueMethod-v3.0",
-      "name": "EQueueMethod",
+      "id": "queue.EStatus-v3.0",
+      "name": "queue.EStatus",
       "kind": "PlcTagTable",
-      "base": "EQueueMethod",
+      "base": "queue.EStatus",
       "version": "3.0",
       "status": "current",
       "deprecatedBy": null,
-      "file": "plc/s7-1x00/core/adt/queue/EQueueMethod-v3.0.xlsx",
+      "file": "plc/s7-1x00/core/adt/queue/queue.EStatus-v3.0.xlsx",
       "dependencies": [],
       "interface": null
     },
     {
-      "id": "EQueueStatus-v3.0",
-      "name": "EQueueStatus",
-      "kind": "PlcTagTable",
-      "base": "EQueueStatus",
-      "version": "3.0",
-      "status": "current",
-      "deprecatedBy": null,
-      "file": "plc/s7-1x00/core/adt/queue/EQueueStatus-v3.0.xlsx",
-      "dependencies": [],
-      "interface": null
-    },
-    {
-      "id": "queueInstanceAttributes-v3.0",
+      "id": "queue.instanceAttributes-v3.0",
       "name": "queueInstanceAttributes",
       "kind": "PlcStruct",
-      "base": "queueInstanceAttributes",
+      "base": "queue.instanceAttributes",
       "version": "3.0",
       "status": "current",
       "deprecatedBy": null,
-      "file": "plc/s7-1x00/core/adt/queue/queueInstanceAttributes-v3.0.udt",
+      "file": "plc/s7-1x00/core/adt/queue/queue.instanceAttributes-v3.0.udt",
       "dependencies": [],
       "interface": null
     },
@@ -10660,7 +10698,7 @@
       "deprecatedBy": null,
       "file": "plc/s7-1x00/core/adt/queue/_queue-v3.0.scl",
       "dependencies": [
-        "queueInstanceAttributes-v3.0",
+        "queue.instanceAttributes-v3.0",
         "MOVE_BLK_VARIANT"
       ],
       "interface": {
@@ -10674,7 +10712,7 @@
         "inout": [
           {
             "name": "instance",
-            "type": "\"queueInstanceAttributes\""
+            "type": "\"queue.instanceAttributes\""
           },
           {
             "name": "data",
@@ -10689,38 +10727,38 @@
       }
     },
     {
-      "id": "EStackMethod-v1.0",
-      "name": "EStackMethod",
+      "id": "stack.EMethod-v1.0",
+      "name": "stack.EMethod",
       "kind": "PlcTagTable",
-      "base": "EStackMethod",
+      "base": "stack.EMethod",
       "version": "1.0",
       "status": "current",
       "deprecatedBy": null,
-      "file": "plc/s7-1x00/core/adt/stack/EStackMethod-v1.0.xlsx",
+      "file": "plc/s7-1x00/core/adt/stack/stack.EMethod-v1.0.xlsx",
       "dependencies": [],
       "interface": null
     },
     {
-      "id": "EStackStatus-v1.0",
-      "name": "EStackStatus",
+      "id": "stack.EStatus-v1.0",
+      "name": "stack.EStatus",
       "kind": "PlcTagTable",
-      "base": "EStackStatus",
+      "base": "stack.EStatus",
       "version": "1.0",
       "status": "current",
       "deprecatedBy": null,
-      "file": "plc/s7-1x00/core/adt/stack/EStackStatus-v1.0.xlsx",
+      "file": "plc/s7-1x00/core/adt/stack/stack.EStatus-v1.0.xlsx",
       "dependencies": [],
       "interface": null
     },
     {
-      "id": "stackInstanceAttributes-v1.1",
+      "id": "stack.instanceAttributes-v1.1",
       "name": "stackInstanceAttributes",
       "kind": "PlcStruct",
-      "base": "stackInstanceAttributes",
+      "base": "stack.instanceAttributes",
       "version": "1.1",
       "status": "current",
       "deprecatedBy": null,
-      "file": "plc/s7-1x00/core/adt/stack/stackInstanceAttributes-v1.1.udt",
+      "file": "plc/s7-1x00/core/adt/stack/stack.instanceAttributes-v1.1.udt",
       "dependencies": [],
       "interface": null
     },
@@ -12561,8 +12599,10 @@
     {
       "from": "_plcLogAddEvent-v1.0",
       "to": "queueInstanceAttributes-v3.0",
-      "resolved": true,
-      "ambiguous": false
+      "resolved": false,
+      "ambiguous": false,
+      "external": true,
+      "kind": "unknown"
     },
     {
       "from": "_plcLogAddEvent-v1.0",
@@ -12591,8 +12631,10 @@
     {
       "from": "_plcLogAddEvent-v1.1",
       "to": "queueInstanceAttributes-v3.0",
-      "resolved": true,
-      "ambiguous": false
+      "resolved": false,
+      "ambiguous": false,
+      "external": true,
+      "kind": "unknown"
     },
     {
       "from": "_plcLogAddEvent-v1.1",
@@ -12621,8 +12663,10 @@
     {
       "from": "_plcLogSender-v1.0",
       "to": "queueInstanceAttributes-v3.0",
-      "resolved": true,
-      "ambiguous": false
+      "resolved": false,
+      "ambiguous": false,
+      "external": true,
+      "kind": "unknown"
     },
     {
       "from": "_plcLogSender-v1.0",
@@ -12997,8 +13041,20 @@
       "kind": "system"
     },
     {
+      "from": "_priorityQueue-v1.0",
+      "to": "priorityQueue.EMethod-v1.0",
+      "resolved": true,
+      "ambiguous": false
+    },
+    {
+      "from": "_priorityQueue-v1.0",
+      "to": "priorityQueue.EStatus-v1.0",
+      "resolved": true,
+      "ambiguous": false
+    },
+    {
       "from": "_queue-v3.0",
-      "to": "queueInstanceAttributes-v3.0",
+      "to": "queue.instanceAttributes-v3.0",
       "resolved": true,
       "ambiguous": false
     },
@@ -13013,8 +13069,10 @@
     {
       "from": "_stack-v1.2",
       "to": "stackInstanceAttributes-v1.1",
-      "resolved": true,
-      "ambiguous": false
+      "resolved": false,
+      "ambiguous": false,
+      "external": true,
+      "kind": "unknown"
     },
     {
       "from": "_stack-v1.2",
@@ -13026,6 +13084,29 @@
     }
   ],
   "reports": [
+    {
+      "level": "warning",
+      "type": "name-mismatch",
+      "message": "File name \"queue.instanceAttributes\" does not match declared TIA symbol \"queueInstanceAttributes\".",
+      "file": "plc/s7-1x00/core/adt/queue/queue.instanceAttributes-v3.0.udt",
+      "base": "queue.instanceAttributes",
+      "name": "queueInstanceAttributes"
+    },
+    {
+      "level": "warning",
+      "type": "name-mismatch",
+      "message": "File name \"stack.instanceAttributes\" does not match declared TIA symbol \"stackInstanceAttributes\".",
+      "file": "plc/s7-1x00/core/adt/stack/stack.instanceAttributes-v1.1.udt",
+      "base": "stack.instanceAttributes",
+      "name": "stackInstanceAttributes"
+    },
+    {
+      "level": "error",
+      "type": "broken-deprecation",
+      "message": "\"system-v2.0\" has deprecatedBy \"system-3.0\", which does not match any file.",
+      "file": "plc/s7-1x00/core/system/system-v2.0.xlsx",
+      "deprecatedBy": "system-3.0"
+    },
     {
       "level": "info",
       "type": "system-dependency",
@@ -13517,6 +13598,17 @@
       ]
     },
     {
+      "level": "warning",
+      "type": "unknown-dependency",
+      "message": "\"queueInstanceAttributes-v3.0\" is not defined in the repo and not listed in plc-system.json or plc-untracked.json.",
+      "dependency": "queueInstanceAttributes-v3.0",
+      "usedBy": [
+        "_plcLogAddEvent-v1.0",
+        "_plcLogAddEvent-v1.1",
+        "_plcLogSender-v1.0"
+      ]
+    },
+    {
       "level": "info",
       "type": "untracked-dependency",
       "message": "\"sick_ahm36_status\" is a block outside core/ (listed in plc-untracked.json).",
@@ -13532,6 +13624,15 @@
       "dependency": "sick_dx35",
       "usedBy": [
         "bwu4067CustomInput16bytes-v1.0"
+      ]
+    },
+    {
+      "level": "warning",
+      "type": "unknown-dependency",
+      "message": "\"stackInstanceAttributes-v1.1\" is not defined in the repo and not listed in plc-system.json or plc-untracked.json.",
+      "dependency": "stackInstanceAttributes-v1.1",
+      "usedBy": [
+        "_stack-v1.2"
       ]
     }
   ]

@@ -563,7 +563,7 @@ def main():
         raise SystemExit(1)
 
 # To execute:
-# python tools\dependency_graph_builder\run.py --root plc\s7-1x00\core
+# python tools\dependency_graph_builder\dependency_graph_buildes.py --root plc\s7-1x00\core
 
 if __name__ == "__main__":
     main()
