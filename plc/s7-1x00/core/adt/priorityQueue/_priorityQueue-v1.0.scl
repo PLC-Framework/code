@@ -6,15 +6,15 @@ FAMILY : 'core/adt/priorityQueue'
 NAME : _priorityQueue
 VERSION : 1.0
    VAR_INPUT 
-      method : Int;   // Method to be executed. 1=Init; 10=Enqueue(Add); 11=Dequeue(Remove); 12=Peek
+      method : Int;   // Method to be executed (priorityQueue.EMethod). 1=Init; 10=Enqueue(Add); 11=Dequeue(Remove); 12=Peek
    END_VAR
 
    VAR_IN_OUT 
       instance : "priorityQueue.instanceAttributes";   // Queue instance
-      metadata : Array[*] of "priorityQueue.metadata";   // Array of metadata of type priorityQueue.metadata
-      data : Variant;   // Array of data of type <E>
-      buffer_data : Variant;   // Data buffer of type <E>
-      buffer_priority : DInt;   // Any value within its range: the largest number has the highest priority
+      metadata : Array[*] of "priorityQueue.metadata";   // Array of metadata of type priorityQueue.metadata: lower bound 0, same length as data
+      data : Variant;   // Array of data of type <E>, at least 3 elements
+      buffer_data : Variant;   // Data buffer of type <E>: input of Enqueue, output of Dequeue and Peek
+      buffer_priority : DInt;   // Priority buffer: input of Enqueue, output of Dequeue and Peek (see instance.priorityMode)
    END_VAR
 
    VAR_TEMP 
@@ -37,32 +37,85 @@ VERSION : 1.0
    END_VAR
 
    VAR CONSTANT 
-      NIL : DInt := -1;
-      MIN_ELEMENTS : DInt := 3;
+      NIL : DInt := -1;   // Null index
+      MIN_ELEMENTS : DInt := 3;   // Minimum number of elements of data and metadata
    END_VAR
 
 
 BEGIN
-	(*--
-	# Documentation
-	
-	## Log
-	
-	| version | date | author | description |
-	|:-------:|:----:|:------:|:------------|
-	| v1.0 | 2025-12-26 | cyanezf | First version |
-	
-	## Description
-	
-	This function is used to queue/dequeue data with priority.
-	
-	## Methods
-	
-	In any call if queue is not initialized, the function tries to do it.
-	
-	
-	
-	--*)
+(*--
+# Documentation
+
+## Log
+
+| version | date | author | description |
+|:-------:|:----:|:------:|:------------|
+| v1.0 | 2025-12-26 | cyanezf | First version |
+
+## Description
+
+This function is used to queue/dequeue data with priority.
+
+It is a binary heap of indexes: data never moves inside `data`, only the indexes in `metadata` move.
+
+| Parameter | Description |
+|:----------|:------------|
+| `method` | Method to be executed, see Methods |
+| `instance` | Queue attributes of type `priorityQueue.instanceAttributes` |
+| `metadata` | Array of `priorityQueue.metadata`: lower bound 0, same length as `data` |
+| `data` | Array of data of type <E>, at least 3 elements |
+| `buffer_data` | Data of type <E>: input of Enqueue, output of Dequeue and Peek |
+| `buffer_priority` | Priority: input of Enqueue, output of Dequeue and Peek |
+
+Priority mode (`instance.priorityMode`):
+
+- 0: the highest number has the highest priority.
+- 1: the lowest number has the highest priority.
+
+Data with the same priority are not dequeued in arrival order.
+
+## Methods
+
+Constants of the tag table `priorityQueue.EMethod`.
+
+In any call if queue is not initialized, the function tries to do it.
+Every call checks the arrays (0x8000 to 0x8005). Every call except method 1 also checks the instance (0x8006, 0x8007).
+
+| Method | Description |
+|:-------:|:------------|
+| 1 | `01_INIT`: Initialize queue attributes, that means, function clears queue. It stores `priorityMode` |
+| 10 | `10_ENQUEUE`: Add `buffer_data` with `buffer_priority` |
+| 11 | `11_DEQUEUE`: Remove the highest priority data and copy it to `buffer_data` and `buffer_priority` |
+| 12 | `12_PEEK`: Copy the highest priority data to `buffer_data` and `buffer_priority`, without removing it |
+| Unknown | Checks and init. are done and returns 0x8FFF. Includes 0 (`00_NIL`) |
+
+If `priorityMode` changes after initialization, every call returns 0x8007 until the change is rolled back or method 1 is called (it clears the queue).
+
+If the length of `data` and `metadata` changes after initialization, every call returns 0x8006 until method 1 is called.
+
+## RLO and Return
+
+Constants of the tag table `priorityQueue.EStatus`.
+
+| RLO | Return | Description |
+|:---:|:------:|:------------|
+| TRUE | 0 | `0000_DONE`: Done |
+| FALSE | 0x8000 | `8000_METADATA_LOWER_LIMIT_NOT_ZERO`: Error - Lower limit of metadata array is not zero |
+| FALSE | 0x8001 | `8001_METADATA_UPPER_LIMIT_LESS_THAN_THREE`: Error - Metadata array has less than three elements |
+| FALSE | 0x8002 | `8002_DATA_IS_NOT_ARRAY`: Error - Data is not an array |
+| FALSE | 0x8003 | `8003_DATA_IS_NOT_VALID_ARRAY`: Error - Data array is not valid |
+| FALSE | 0x8004 | `8004_DATA_AND_METADATA_DIFF_LEN`: Error - Data array and Metadata array have different length |
+| FALSE | 0x8005 | `8005_DATA_ARRAY_LESS_THAN_THREE`: Error - Data array has less than three elements |
+| FALSE | 0x8006 | `8006_DATA_METADATA_TOTAL_DIFF_LEN`: Error - Length of data and metadata differs from `instance.total`, initialize the queue |
+| FALSE | 0x8007 | `8007_PRIORITY_MODE_CHANGED`: Error - `priorityMode` changed after initialization, roll back the change or initialize the queue |
+| FALSE | 0x8010 | `8010_IS_EMPTY`: Error - Queue is empty |
+| FALSE | 0x8011 | `8011_IS_FULL`: Error - Queue is full |
+| FALSE | 0x8020 | `8020_ERROR_MOVE_BUFFER_TO_DATA`: Error - Movement from buffer to data |
+| FALSE | 0x8021 | `8021_ERROR_MOVE_DATA_TO_BUFFER`: Error - Movement from data to buffer |
+| FALSE | 0x8033 | `8033_AVAILABLE_STACK_CORRUPTION`: Error - Free slot stack corruption |
+| FALSE | 0x8FFF | `8FFF_UNKNOWN_METHOD`: Error - Unknown method |
+
+--*)
 	
 	
 	REGION Check arrays
@@ -114,7 +167,7 @@ BEGIN
 	
 	REGION Method 01: Initialize
 	  
-	  // Initialize
+	  // Initialize if queue is not initialized (first call or method Init)
 	  IF NOT #instance.isInitialized THEN
 	    
 	    #dataUpperLimit := #dataLength - 1;
@@ -125,7 +178,7 @@ BEGIN
 	                                SRC_INDEX := 0,
 	                                DEST_INDEX := #dataUpperLimit,
 	                                DEST => #data);
-	    // Check result
+	    // Return if data array is not valid
 	    IF #retVal <> 0 THEN
 	      #_priorityQueue := "priorityQueue.EStatus.8003_DATA_IS_NOT_VALID_ARRAY";
 	      ENO := FALSE;
@@ -139,12 +192,12 @@ BEGIN
 	      #metadata[#i].stackIndex := #i;
 	    END_FOR;
 	    
-	    // Initialize class attributes
+	    // Initialize instance attributes
 	    #instance.length := 0;
 	    #instance.total := #dataLength;
 	    #instance.isEmpty := 1;
 	    #instance.isFull := 0;
-	    // priorityMode is not initialized is an production attibute
+	    // priorityMode is a configuration attribute: it is not cleared, its value is stored to detect changes
 	    #instance._priorityMode := #instance.priorityMode;
 	    #instance.availableRegisterStackIndex := #dataUpperLimit;
 	    #instance.isInitialized := TRUE;
@@ -160,14 +213,14 @@ BEGIN
 	
 	REGION Check instance
 	  
-	  // Priority mode changes
+	  // Return if priorityMode changed after initialization
 	  IF #instance.priorityMode XOR #instance._priorityMode THEN
 	    #_priorityQueue := "priorityQueue.EStatus.8007_PRIORITY_MODE_CHANGED";
 	    ENO := FALSE;
 	    RETURN;
 	  END_IF;
 	  
-	  // Total length - data length
+	  // Return if data and metadata changed length after initialization
 	  IF #instance.total <> #dataLength THEN
 	    #_priorityQueue := "priorityQueue.EStatus.8006_DATA_METADATA_TOTAL_DIFF_LEN";
 	    ENO := false;
@@ -181,21 +234,21 @@ BEGIN
 	    // ##################################################
 	    REGION Method 10: Add to queue
 	      
-	      // Check is full
+	      // Return if queue is full
 	      IF #instance.isFull THEN
 	        #_priorityQueue := "priorityQueue.EStatus.8011_IS_FULL";
 	        ENO := FALSE;
 	        RETURN;
 	      END_IF;
 	      
-	      // Check stack
+	      // Check stack (position of the free slot to take)
 	      IF #instance.availableRegisterStackIndex <= #NIL OR #instance.availableRegisterStackIndex >= #instance.total THEN
 	        #_priorityQueue := "priorityQueue.EStatus.8033_AVAILABLE_STACK_CORRUPTION";
 	        ENO := false;
 	        RETURN;
 	      END_IF;
 	      
-	      // Get index
+	      // Get free slot from the top of the stack
 	      #slotIndex := #metadata[#instance.availableRegisterStackIndex].stackIndex;
 	      
 	      // Move from buffer to data
@@ -205,7 +258,7 @@ BEGIN
 	                                  DEST_INDEX := #slotIndex,
 	                                  DEST => #data);
 	      
-	      // Check result
+	      // Return if data movement error
 	      IF #retVal <> 0 THEN
 	        #_priorityQueue := "priorityQueue.EStatus.8020_ERROR_MOVE_BUFFER_TO_DATA";
 	        ENO := FALSE;
@@ -215,13 +268,13 @@ BEGIN
 	      // Decrease stack
 	      #instance.availableRegisterStackIndex -= 1;
 	      
-	      // Move from buffer to priority
+	      // Save priority of the slot
 	      #metadata[#slotIndex].priority := #buffer_priority;
 	      
-	      // Add index to heap
+	      // Add slot at the end of the heap
 	      #metadata[#instance.length].heapIndex := #slotIndex;
 	      
-	      // HeapifyUp (pq, length)
+	      // Heapify up: move the new slot up while its priority is higher than its parent
 	      #i := #instance.length;
 	      WHILE #i > 0 DO
 	        
@@ -243,7 +296,7 @@ BEGIN
 	        END_IF;
 	      END_WHILE;
 	      
-	      // Update class attributes
+	      // Update instance attributes
 	      IF #instance.length < #instance.total THEN
 	        #instance.length += 1;
 	      END_IF;
@@ -251,7 +304,7 @@ BEGIN
 	      #instance.isEmpty := #instance.length <= 0;
 	      #instance.isFull := #instance.length >= #instance.total;
 	      
-	      // Return true
+	      // Return done
 	      #_priorityQueue := "priorityQueue.EStatus.0000_DONE";
 	      ENO := true;
 	      RETURN;
@@ -261,7 +314,7 @@ BEGIN
 	    // ##################################################
 	    REGION Method 11: Remove from queue
 	      
-	      // Return is queue is empty
+	      // Return if queue is empty
 	      IF #instance.isEmpty THEN
 	        #_priorityQueue := "priorityQueue.EStatus.8010_IS_EMPTY";
 	        ENO := FALSE;
@@ -276,6 +329,7 @@ BEGIN
 	        RETURN;
 	      END_IF;
 	      
+	      // Get slot of the highest priority data (heap root)
 	      #slotIndex := #metadata[0].heapIndex;
 	      
 	      // Move from data to buffer
@@ -303,15 +357,15 @@ BEGIN
 	      #instance.isEmpty := #instance.length <= 0;
 	      #instance.isFull := #instance.length >= #instance.total;
 	      
-	      // Heapify down
+	      // Heapify down: move the last heap slot to the root and move it down while a child has higher priority
 	      IF NOT #instance.isEmpty THEN
 	        #metadata[0].heapIndex := #metadata[#instance.length].heapIndex;
 	        #parentIndex := 0;
 	        WHILE (2 * #parentIndex) + 1 < #instance.length DO
 	          
-	          // Get child index  
+	          // Get child indexes
 	          #leftChildIndex := (2 * #parentIndex) + 1;
-	          #rightChildIndex := #leftChildIndex + 1; // (2 * #i) + 2;
+	          #rightChildIndex := #leftChildIndex + 1; // (2 * #parentIndex) + 2
 	          
 	          // Get next child: the right child exists only if it is inside the heap
 	          #selectRightChild := (#rightChildIndex < #instance.length) AND (
@@ -340,13 +394,14 @@ BEGIN
 	        END_WHILE;
 	      END_IF;
 	      
+	      // Clear the last heap position
 	      #metadata[#instance.length].heapIndex := #NIL;
 	      
-	      // Return free slot to stack
+	      // Push the free slot to the stack
 	      #metadata[#i].stackIndex := #slotIndex;
 	      #instance.availableRegisterStackIndex := #i;
 	      
-	      // 8. Return true
+	      // Return done
 	      #_priorityQueue := "priorityQueue.EStatus.0000_DONE";
 	      ENO := true;
 	      RETURN;
@@ -356,7 +411,7 @@ BEGIN
 	    // ##################################################
 	    REGION Method 12: Peek first position
 	      
-	      // Return is queue is empty
+	      // Return if queue is empty
 	      IF #instance.isEmpty THEN
 	        #_priorityQueue := "priorityQueue.EStatus.8010_IS_EMPTY";
 	        ENO := FALSE;
@@ -377,10 +432,10 @@ BEGIN
 	        RETURN;
 	      END_IF;
 	      
-	      // Move priority
+	      // Read priority
 	      #buffer_priority := #metadata[#metadata[0].heapIndex].priority;
 	      
-	      // Return true
+	      // Return done
 	      #_priorityQueue := "priorityQueue.EStatus.0000_DONE";
 	      ENO := true;
 	      RETURN;
@@ -388,7 +443,7 @@ BEGIN
 	    
 	END_CASE;
 	
-	// Return
+	// Unknown method
 	#_priorityQueue := "priorityQueue.EStatus.8FFF_UNKNOWN_METHOD";
 	ENO := FALSE;
 	

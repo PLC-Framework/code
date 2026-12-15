@@ -9,12 +9,17 @@ VERSION : 0.1
 //| v1.0 | 2025-12-26 | cyanezf | First version |
 //
 //## Description
-//Priority Queue metadata
+//Priority Queue metadata, used by _priorityQueue. Do not write it.
+//The metadata array has lower bound 0 and the same length as the data array.
+//Element i holds three independent fields:
+//- heapIndex: data slot at heap position i.
+//- priority: priority of the data in slot i.
+//- stackIndex: free data slot at stack position i.
 //--*)
    STRUCT
-      heapIndex : DInt := -1;   // Heap data index
-      priority : DInt := 0;   // Data priority
-      stackIndex : DInt := 0;   // Available register stack index (slot)
+      heapIndex : DInt := -1;   // Data slot at this heap position; -1=Empty
+      priority : DInt := 0;   // Priority of the data in this slot
+      stackIndex : DInt := 0;   // Free data slot at this stack position
    END_STRUCT;
 
 END_TYPE
