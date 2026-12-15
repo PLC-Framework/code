@@ -1,5 +1,5 @@
 ﻿FUNCTION "_queue" : Int
-TITLE = {"version":"v3.0","author":"cyanezf","family":"core/adt/queue","status": "current", "deprecatedBy": null, "dependencies" : ["queueInstanceAttributes-v3.0", "MOVE_BLK_VARIANT"]}
+TITLE = {"version":"v3.0","author":"cyanezf","family":"core/adt/queue","status": "current", "deprecatedBy": null, "dependencies" : ["queue.instanceAttributes-v3.0", "MOVE_BLK_VARIANT"]}
 { S7_Optimized_Access := 'TRUE' }
 AUTHOR : cyanezf
 FAMILY : 'core/adt/queue'
@@ -10,7 +10,7 @@ VERSION : 3.0
    END_VAR
 
    VAR_IN_OUT 
-      instance : "queueInstanceAttributes";   // Queue instance
+      instance : "queue.instanceAttributes";   // Queue instance
       data : Variant;   // Array of data of type <E>
       buffer : Variant;   // Data buffer of type <E>
    END_VAR
