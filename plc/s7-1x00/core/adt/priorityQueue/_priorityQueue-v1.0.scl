@@ -65,43 +65,57 @@ BEGIN
 	--*)
 	
 	
+	REGION Check arrays
+	  
+	  // An explicit init clears the queue, even if a check fails
+	  IF #method = "priorityQueue.EMethod.01_INIT" THEN
+	    #instance.isInitialized := FALSE;
+	  END_IF;
+	  
+	  // Check metadata - lower limit
+	  IF LOWER_BOUND(ARR := #metadata, DIM := 1) <> 0 THEN
+	    #_priorityQueue := "priorityQueue.EStatus.8000_METADATA_LOWER_LIMIT_NOT_ZERO";
+	    ENO := false;
+	    RETURN;
+	  END_IF;
+	  
+	  // Check metadata - upper limit
+	  IF UPPER_BOUND(ARR:=#metadata, DIM:=1) < #MIN_ELEMENTS-1 THEN
+	    #_priorityQueue := "priorityQueue.EStatus.8001_METADATA_UPPER_LIMIT_LESS_THAN_THREE";
+	    ENO := false;
+	    RETURN;
+	  END_IF;
+	  
+	  // Check data - is array
+	  IF NOT IS_ARRAY(#data) THEN
+	    #_priorityQueue := "priorityQueue.EStatus.8002_DATA_IS_NOT_ARRAY";
+	    ENO := FALSE;
+	    RETURN;
+	  END_IF;
+	  
+	  // Check data - length
+	  #dataLength := UDINT_TO_DINT(CountOfElements(#data));
+	  
+	  IF #dataLength < #MIN_ELEMENTS THEN
+	    #_priorityQueue := "priorityQueue.EStatus.8005_DATA_ARRAY_LESS_THAN_THREE";
+	    ENO := FALSE;
+	    RETURN;
+	  END_IF;
+	  
+	  // Data-Metadata - length
+	  #metadataLength := UPPER_BOUND(ARR := #metadata, DIM := 1) - LOWER_BOUND(ARR := #metadata, DIM := 1) + 1;
+	  IF #dataLength <> #metadataLength THEN
+	    #_priorityQueue := "priorityQueue.EStatus.8004_DATA_AND_METADATA_DIFF_LEN";
+	    ENO := FALSE;
+	    RETURN;
+	  END_IF;
+	  
+	END_REGION
+	
 	REGION Method 01: Initialize
 	  
 	  // Initialize
-	  IF NOT #instance.isInitialized OR #method = "priorityQueue.EMethod.01_INIT" THEN
-	    
-	    // Clear init
-	    #instance.isInitialized := false;
-	    
-	    // Check metadata - lower limit
-	    IF LOWER_BOUND(ARR := #metadata, DIM := 1) <> 0 THEN
-	      #_priorityQueue := "priorityQueue.EStatus.8000_METADATA_LOWER_LIMIT_NOT_ZERO";
-	      ENO := false;
-	      RETURN;
-	    END_IF;
-	    
-	    // Check metadata - upper limit
-	    IF UPPER_BOUND(ARR:=#metadata, DIM:=1) < #MIN_ELEMENTS-1 THEN
-	      #_priorityQueue := "priorityQueue.EStatus.8001_METADATA_UPPER_LIMIT_LESS_THAN_THREE";
-	      ENO := false;
-	      RETURN;
-	    END_IF;
-	    
-	    // Check data - is array
-	    IF NOT IS_ARRAY(#data) THEN
-	      #_priorityQueue := "priorityQueue.EStatus.8002_DATA_IS_NOT_ARRAY";
-	      ENO := FALSE;
-	      RETURN;
-	    END_IF;
-	    
-	    // Check data - length
-	    #dataLength := UDINT_TO_DINT(CountOfElements(#data));
-	    
-	    IF #dataLength < #MIN_ELEMENTS THEN
-	      #_priorityQueue := "priorityQueue.EStatus.8005_DATA_ARRAY_LESS_THAN_THREE";
-	      ENO := FALSE;
-	      RETURN;
-	    END_IF;
+	  IF NOT #instance.isInitialized THEN
 	    
 	    #dataUpperLimit := #dataLength - 1;
 	    
@@ -114,14 +128,6 @@ BEGIN
 	    // Check result
 	    IF #retVal <> 0 THEN
 	      #_priorityQueue := "priorityQueue.EStatus.8003_DATA_IS_NOT_VALID_ARRAY";
-	      ENO := FALSE;
-	      RETURN;
-	    END_IF;
-	    
-	    // Data-Metadata - length
-	    #metadataLength := UPPER_BOUND(ARR := #metadata, DIM := 1) - LOWER_BOUND(ARR := #metadata, DIM := 1) + 1;
-	    IF #dataLength <> #metadataLength THEN
-	      #_priorityQueue := "priorityQueue.EStatus.8004_DATA_AND_METADATA_DIFF_LEN";
 	      ENO := FALSE;
 	      RETURN;
 	    END_IF;
@@ -152,29 +158,11 @@ BEGIN
 	  END_IF;
 	END_REGION
 	
-	REGION Check
+	REGION Check instance
 	  
 	  // Priority mode changes
 	  IF #instance.priorityMode XOR #instance._priorityMode THEN
 	    #_priorityQueue := "priorityQueue.EStatus.8007_PRIORITY_MODE_CHANGED";
-	    ENO := FALSE;
-	    RETURN;
-	  END_IF;
-	  
-	  // Check metadata - lower limit
-	  IF LOWER_BOUND(ARR := #metadata, DIM := 1) <> 0 THEN
-	    #_priorityQueue := "priorityQueue.EStatus.8000_METADATA_LOWER_LIMIT_NOT_ZERO";
-	    ENO := false;
-	    RETURN;
-	  END_IF;
-	  
-	  // Get array lengths
-	  #metadataLength := UPPER_BOUND(ARR := #metadata, DIM := 1) - LOWER_BOUND(ARR := #metadata, DIM := 1) + 1;
-	  #dataLength := UDINT_TO_DINT(CountOfElements(#data));
-	  
-	  // Data-metadata - length
-	  IF #dataLength <> #metadataLength THEN
-	    #_priorityQueue := "priorityQueue.EStatus.8004_DATA_AND_METADATA_DIFF_LEN";
 	    ENO := FALSE;
 	    RETURN;
 	  END_IF;
@@ -280,6 +268,14 @@ BEGIN
 	        RETURN;
 	      END_IF;
 	      
+	      // Check stack (position where the free slot will be returned)
+	      #i := #instance.availableRegisterStackIndex + 1;
+	      IF #i <= #NIL OR #i >= #instance.total THEN
+	        #_priorityQueue := "priorityQueue.EStatus.8033_AVAILABLE_STACK_CORRUPTION";
+	        ENO := false;
+	        RETURN;
+	      END_IF;
+	      
 	      #slotIndex := #metadata[0].heapIndex;
 	      
 	      // Move from data to buffer
@@ -317,10 +313,10 @@ BEGIN
 	          #leftChildIndex := (2 * #parentIndex) + 1;
 	          #rightChildIndex := #leftChildIndex + 1; // (2 * #i) + 2;
 	          
-	          // Get next child
-	          #selectRightChild :=
+	          // Get next child: the right child exists only if it is inside the heap
+	          #selectRightChild := (#rightChildIndex < #instance.length) AND (
 	          (NOT #instance.priorityMode AND #metadata[#metadata[#rightChildIndex].heapIndex].priority > #metadata[#metadata[#leftChildIndex].heapIndex].priority) OR
-	          (#instance.priorityMode AND #metadata[#metadata[#rightChildIndex].heapIndex].priority < #metadata[#metadata[#leftChildIndex].heapIndex].priority);
+	          (#instance.priorityMode AND #metadata[#metadata[#rightChildIndex].heapIndex].priority < #metadata[#metadata[#leftChildIndex].heapIndex].priority));
 	          
 	          IF #selectRightChild THEN
 	            #childIndex := #rightChildIndex;
@@ -347,14 +343,6 @@ BEGIN
 	      #metadata[#instance.length].heapIndex := #NIL;
 	      
 	      // Return free slot to stack
-	      #i := #instance.availableRegisterStackIndex + 1;
-	      
-	      IF #i <= #NIL OR #i >= #instance.total THEN
-	        #_priorityQueue := "priorityQueue.EStatus.8033_AVAILABLE_STACK_CORRUPTION";
-	        ENO := false;
-	        RETURN;
-	      END_IF;
-	      
 	      #metadata[#i].stackIndex := #slotIndex;
 	      #instance.availableRegisterStackIndex := #i;
 	      
