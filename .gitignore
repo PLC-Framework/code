@@ -5,5 +5,6 @@ __pycache__/
 .claude/
 temporal/
 .report/
+.plan/
 .vscode/
 

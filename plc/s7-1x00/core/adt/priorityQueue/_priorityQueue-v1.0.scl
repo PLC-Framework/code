@@ -79,7 +79,7 @@ Data with the same priority are not dequeued in arrival order.
 Constants of the tag table `priorityQueue.EMethod`.
 
 In any call if queue is not initialized, the function tries to do it.
-Every call checks the arrays (0x8000 to 0x8005). Every call except method 1 also checks the instance (0x8006, 0x8007).
+Every call checks the arrays (0x8000, 0x8001, 0x8002, 0x8004, 0x8005). Initialization also checks 0x8003.
 
 | Method | Description |
 |:-------:|:------------|
@@ -128,14 +128,14 @@ Constants of the tag table `priorityQueue.EStatus`.
 	  // Check metadata - lower limit
 	  IF LOWER_BOUND(ARR := #metadata, DIM := 1) <> 0 THEN
 	    #_priorityQueue := "priorityQueue.EStatus.8000_METADATA_LOWER_LIMIT_NOT_ZERO";
-	    ENO := false;
+	    ENO := FALSE;
 	    RETURN;
 	  END_IF;
 	  
 	  // Check metadata - upper limit
 	  IF UPPER_BOUND(ARR:=#metadata, DIM:=1) < #MIN_ELEMENTS-1 THEN
 	    #_priorityQueue := "priorityQueue.EStatus.8001_METADATA_UPPER_LIMIT_LESS_THAN_THREE";
-	    ENO := false;
+	    ENO := FALSE;
 	    RETURN;
 	  END_IF;
 	  
@@ -173,21 +173,15 @@ Constants of the tag table `priorityQueue.EStatus`.
 	    #dataUpperLimit := #dataLength - 1;
 	    
 	    // Check data - array limits
-	    #retVal := MOVE_BLK_VARIANT(SRC := #data,
-	                                COUNT := 1,
-	                                SRC_INDEX := 0,
-	                                DEST_INDEX := #dataUpperLimit,
-	                                DEST => #data);
-	    // Return if data array is not valid
-	    IF #retVal <> 0 THEN
-	      #_priorityQueue := "priorityQueue.EStatus.8003_DATA_IS_NOT_VALID_ARRAY";
-	      ENO := FALSE;
-	      RETURN;
-	    END_IF;
+      IF TypeOf(#buffer_data) <> TypeOfElements(#data) THEN
+        #_priorityQueue := "priorityQueue.EStatus.8003_DATA_IS_NOT_VALID_ARRAY";
+        ENO := FALSE;
+        RETURN;
+      END_IF;
 	    
 	    // Initialize metadata
 	    FOR #i := #dataUpperLimit TO 0 BY -1 DO
-	      #metadata[#i].heapIndex := -1;
+	      #metadata[#i].heapIndex := #NIL;
 	      #metadata[#i].priority := 0;
 	      #metadata[#i].stackIndex := #i;
 	    END_FOR;
@@ -195,11 +189,11 @@ Constants of the tag table `priorityQueue.EStatus`.
 	    // Initialize instance attributes
 	    #instance.length := 0;
 	    #instance.total := #dataLength;
-	    #instance.isEmpty := 1;
-	    #instance.isFull := 0;
+	    #instance.isEmpty := TRUE;
+	    #instance.isFull := FALSE;
 	    // priorityMode is a configuration attribute: it is not cleared, its value is stored to detect changes
 	    #instance._priorityMode := #instance.priorityMode;
-	    #instance.availableRegisterStackIndex := #dataUpperLimit;
+	    #instance._availableRegisterStackIndex := #dataUpperLimit;
 	    #instance.isInitialized := TRUE;
 	    
 	    // Return done if method was called
@@ -223,7 +217,7 @@ Constants of the tag table `priorityQueue.EStatus`.
 	  // Return if data and metadata changed length after initialization
 	  IF #instance.total <> #dataLength THEN
 	    #_priorityQueue := "priorityQueue.EStatus.8006_DATA_METADATA_TOTAL_DIFF_LEN";
-	    ENO := false;
+	    ENO := FALSE;
 	    RETURN;
 	  END_IF;
 	  
@@ -242,14 +236,14 @@ Constants of the tag table `priorityQueue.EStatus`.
 	      END_IF;
 	      
 	      // Check stack (position of the free slot to take)
-	      IF #instance.availableRegisterStackIndex <= #NIL OR #instance.availableRegisterStackIndex >= #instance.total THEN
+	      IF #instance._availableRegisterStackIndex <= #NIL OR #instance._availableRegisterStackIndex >= #instance.total THEN
 	        #_priorityQueue := "priorityQueue.EStatus.8033_AVAILABLE_STACK_CORRUPTION";
-	        ENO := false;
+	        ENO := FALSE;
 	        RETURN;
 	      END_IF;
 	      
 	      // Get free slot from the top of the stack
-	      #slotIndex := #metadata[#instance.availableRegisterStackIndex].stackIndex;
+	      #slotIndex := #metadata[#instance._availableRegisterStackIndex].stackIndex;
 	      
 	      // Move from buffer to data
 	      #retVal := MOVE_BLK_VARIANT(SRC := #buffer_data,
@@ -266,7 +260,7 @@ Constants of the tag table `priorityQueue.EStatus`.
 	      END_IF;
 	      
 	      // Decrease stack
-	      #instance.availableRegisterStackIndex -= 1;
+	      #instance._availableRegisterStackIndex -= 1;
 	      
 	      // Save priority of the slot
 	      #metadata[#slotIndex].priority := #buffer_priority;
@@ -306,7 +300,7 @@ Constants of the tag table `priorityQueue.EStatus`.
 	      
 	      // Return done
 	      #_priorityQueue := "priorityQueue.EStatus.0000_DONE";
-	      ENO := true;
+	      ENO := TRUE;
 	      RETURN;
 	    END_REGION ;
 	    
@@ -322,10 +316,10 @@ Constants of the tag table `priorityQueue.EStatus`.
 	      END_IF;
 	      
 	      // Check stack (position where the free slot will be returned)
-	      #i := #instance.availableRegisterStackIndex + 1;
+	      #i := #instance._availableRegisterStackIndex + 1;
 	      IF #i <= #NIL OR #i >= #instance.total THEN
 	        #_priorityQueue := "priorityQueue.EStatus.8033_AVAILABLE_STACK_CORRUPTION";
-	        ENO := false;
+	        ENO := FALSE;
 	        RETURN;
 	      END_IF;
 	      
@@ -399,11 +393,11 @@ Constants of the tag table `priorityQueue.EStatus`.
 	      
 	      // Push the free slot to the stack
 	      #metadata[#i].stackIndex := #slotIndex;
-	      #instance.availableRegisterStackIndex := #i;
+	      #instance._availableRegisterStackIndex := #i;
 	      
 	      // Return done
 	      #_priorityQueue := "priorityQueue.EStatus.0000_DONE";
-	      ENO := true;
+	      ENO := TRUE;
 	      RETURN;
 	    END_REGION ;
 	    
@@ -437,7 +431,7 @@ Constants of the tag table `priorityQueue.EStatus`.
 	      
 	      // Return done
 	      #_priorityQueue := "priorityQueue.EStatus.0000_DONE";
-	      ENO := true;
+	      ENO := TRUE;
 	      RETURN;
 	    END_REGION ;
 	    

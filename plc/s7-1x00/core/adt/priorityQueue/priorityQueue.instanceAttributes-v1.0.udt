@@ -1,6 +1,6 @@
 ﻿TYPE "priorityQueue.instanceAttributes"
 TITLE = {"version":"v1.0","author":"cyanezf","family":"core/adt/priorityQueue", "status": "current", "deprecatedBy": null, "dependencies":[]}
-VERSION : 0.1
+
 //(*--
 //# Documentation
 //## Log
@@ -13,7 +13,7 @@ VERSION : 0.1
 //- Read only: length, total, isEmpty, isFull, isInitialized.
 //- Configuration: priorityMode. If it changes after initialization, every call returns 0x8007 until the change is rolled back or the queue is initialized.
 //- User defined: mutex, _priorityQueue does not use it.
-//- Private, do not write: _priorityMode, availableRegisterStackIndex.
+//- Private, do not write: _priorityMode, _availableRegisterStackIndex.
 //--*)
    STRUCT
       length : DInt := 0;   // Current length of the queue
@@ -21,10 +21,10 @@ VERSION : 0.1
       isEmpty : Bool := 1;   // 1= The queue is empty
       isFull : Bool := 0;   // 1= The queue is full
       isInitialized : Bool := 0;   // 1= The queue is initialized and ready to work
+      mutex : Bool := 0;   // Used to lock or enable access to the queue (user defines the rules)
       priorityMode : Bool := 0;   // 0= The highest priority is the highest number; 1= The highest priority is the lowest number
       _priorityMode : Bool;   // Private: priorityMode at initialization, used to detect changes (0x8007)
-      mutex : Bool := 0;   // Used to lock or enable access to the queue (user defines the rules)
-      availableRegisterStackIndex : DInt := -1;   // Private: top of the free slot stack (metadata[].stackIndex); -1=No free slot
+      _availableRegisterStackIndex : DInt := -1;   // Private: top of the free slot stack (metadata[].stackIndex); -1=No free slot
    END_STRUCT;
 
 END_TYPE

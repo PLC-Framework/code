@@ -1,6 +1,6 @@
 ﻿TYPE "priorityQueue.metadata"
 TITLE = {"version":"v1.0","author":"cyanezf","family":"core/adt/priorityQueue", "status": "current", "deprecatedBy": null, "dependencies":[]}
-VERSION : 0.1
+
 //(*--
 //# Documentation
 //## Log

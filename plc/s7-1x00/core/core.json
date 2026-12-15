@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T09:42:28+00:00",
+  "generatedAt": "2026-12-15T15:33:36+00:00",
   "nodes": [
     {
       "id": "EAdtConstants-v1.1",
@@ -10544,50 +10544,26 @@
       }
     },
     {
-      "id": "EPriorityQueueMethod-v1.0",
-      "name": "EPriorityQueueMethod",
-      "kind": "PlcTagTable",
-      "base": "EPriorityQueueMethod",
-      "version": "1.0",
-      "status": "current",
-      "deprecatedBy": null,
-      "file": "plc/s7-1x00/core/adt/priority-queue/EPriorityQueueMethod-v1.0.xlsx",
-      "dependencies": [],
-      "interface": null
-    },
-    {
-      "id": "EPriorityQueueStatus-v1.0",
-      "name": "EPriorityQueueStatus",
-      "kind": "PlcTagTable",
-      "base": "EPriorityQueueStatus",
-      "version": "1.0",
-      "status": "current",
-      "deprecatedBy": null,
-      "file": "plc/s7-1x00/core/adt/priority-queue/EPriorityQueueStatus-v1.0.xlsx",
-      "dependencies": [],
-      "interface": null
-    },
-    {
-      "id": "priorityQueueInstanceAttributes-v1.0",
-      "name": "priorityQueueInstanceAttributes",
+      "id": "priorityQueue.instanceAttributes-v1.0",
+      "name": "priorityQueue.instanceAttributes",
       "kind": "PlcStruct",
-      "base": "priorityQueueInstanceAttributes",
+      "base": "priorityQueue.instanceAttributes",
       "version": "1.0",
       "status": "current",
       "deprecatedBy": null,
-      "file": "plc/s7-1x00/core/adt/priority-queue/priorityQueueInstanceAttributes-v1.0.udt",
+      "file": "plc/s7-1x00/core/adt/priorityQueue/priorityQueue.instanceAttributes-v1.0.udt",
       "dependencies": [],
       "interface": null
     },
     {
-      "id": "priorityQueueMetadata-v1.0",
-      "name": "priorityQueueMetadata",
+      "id": "priorityQueue.metadata-v1.0",
+      "name": "priorityQueue.metadata",
       "kind": "PlcStruct",
-      "base": "priorityQueueMetadata",
+      "base": "priorityQueue.metadata",
       "version": "1.0",
       "status": "current",
       "deprecatedBy": null,
-      "file": "plc/s7-1x00/core/adt/priority-queue/priorityQueueMetadata-v1.0.udt",
+      "file": "plc/s7-1x00/core/adt/priorityQueue/priorityQueue.metadata-v1.0.udt",
       "dependencies": [],
       "interface": null
     },
@@ -10599,10 +10575,10 @@
       "version": "1.0",
       "status": "current",
       "deprecatedBy": null,
-      "file": "plc/s7-1x00/core/adt/priority-queue/_priorityQueue-v1.0.scl",
+      "file": "plc/s7-1x00/core/adt/priorityQueue/_priorityQueue-v1.0.scl",
       "dependencies": [
-        "priorityQueueInstanceAttributes-v1.0",
-        "priorityQueueMetadata-v1.0",
+        "priorityQueue.instanceAttributes-v1.0",
+        "priorityQueue.metadata-v1.0",
         "MOVE_BLK_VARIANT"
       ],
       "interface": {
@@ -10616,11 +10592,11 @@
         "inout": [
           {
             "name": "instance",
-            "type": "\"priorityQueueInstanceAttributes\""
+            "type": "\"priorityQueue.instanceAttributes\""
           },
           {
             "name": "metadata",
-            "type": "Array[*] of \"priorityQueueMetadata\""
+            "type": "Array[*] of \"priorityQueue.metadata\""
           },
           {
             "name": "data",
@@ -13002,13 +12978,13 @@
     },
     {
       "from": "_priorityQueue-v1.0",
-      "to": "priorityQueueInstanceAttributes-v1.0",
+      "to": "priorityQueue.instanceAttributes-v1.0",
       "resolved": true,
       "ambiguous": false
     },
     {
       "from": "_priorityQueue-v1.0",
-      "to": "priorityQueueMetadata-v1.0",
+      "to": "priorityQueue.metadata-v1.0",
       "resolved": true,
       "ambiguous": false
     },
