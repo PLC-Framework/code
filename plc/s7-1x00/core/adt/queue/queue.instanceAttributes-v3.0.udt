@@ -1,4 +1,4 @@
-﻿TYPE "queueInstanceAttributes"
+﻿TYPE "queue.instanceAttributes"
 TITLE = {"version":"v3.0", "author":"cyanezf", "family":"core/adt/queue", "status": "current", "deprecatedBy": null, "dependencies":[]}
 
 //(*--
