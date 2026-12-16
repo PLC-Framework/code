@@ -181,7 +181,7 @@ queued in segments and then sent to the client, which is responsible for reconst
 	    
 	    REGION Release a position in FIFO
 	      IF #queue.isFull THEN
-	        #status := "_queue"(command := #QUEUE_CMD_11_DEQUEUE,
+	        #status := "_queue"(method := #QUEUE_CMD_11_DEQUEUE,
 	                            instance := #queue,
 	                            data := #records,
 	                            buffer := #buffer);
@@ -305,7 +305,7 @@ queued in segments and then sent to the client, which is responsible for reconst
 	    
 	    REGION Add event to queue
 	      #buffer.length := #partLength;
-	      #status := "_queue"(command := #QUEUE_CMD_10_ENQUEUE, instance := #queue, data := #records, buffer := #buffer);
+	      #status := "_queue"(method := #QUEUE_CMD_10_ENQUEUE, instance := #queue, data := #records, buffer := #buffer);
 	    END_REGION
 	  END_FOR;
 	    

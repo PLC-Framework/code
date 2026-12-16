@@ -157,7 +157,7 @@ This function sends to TCP client a log buffered in a queue.
 	  IF #state = #STATE_1_DEQUEUE_MESSAGE THEN
 	    
 	    // Dequeue
-	    #retVal := "_queue"(command := #QUEUE_CMD_11_DEQUEUE, instance := #queue, data := #records, buffer := #buffer);
+	    #retVal := "_queue"(method := #QUEUE_CMD_11_DEQUEUE, instance := #queue, data := #records, buffer := #buffer);
 	    
 	    // Transition
 	    IF #retVal = #QUEUE_STATUS_0_DONE THEN
