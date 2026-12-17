@@ -1,0 +1,22 @@
+﻿TYPE "ls280d.userData128Pdo"
+TITLE = {"version":"v0.1","author":"cyanezf","family":"core/dad/cognex/ls280d","status":"current","deprecatedBy": null,"dependencies":[]}
+VERSION : 0.1
+
+//(*--
+//# Documentation
+//## Log
+//| version | date | author | description |
+//|:-------:|:----:|:------:|:------------|
+//| v0.1 | 2026-12-17 | cyanezf | First version |
+//
+//## Description
+//User data output (PDO) of the Cognex SLX-280D: the 128 bytes that follow the user data header (ls280d.userDataHeaderPdo), sent from the PLC to the device, for example a DMCC command for "Execute DMCC".
+//Use the size of the user data module configured in the device.
+//Not used by _ls280d.
+//--*)
+   STRUCT
+      data : Array[0..127] of Byte;   // b4: Data sent from PLC to device to support acquisition, decoding and other special operations (128 bytes)
+   END_STRUCT;
+
+END_TYPE
+

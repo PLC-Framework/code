@@ -1,0 +1,21 @@
+﻿TYPE "ls280d.resultData128Pdi"
+TITLE = {"version":"v0.1","author":"cyanezf","family":"core/dad/cognex/ls280d","status":"current","deprecatedBy": null,"dependencies":[]}
+VERSION : 0.1
+
+//(*--
+//# Documentation
+//## Log
+//| version | date | author | description |
+//|:-------:|:----:|:------:|:------------|
+//| v0.1 | 2026-12-17 | cyanezf | First version |
+//
+//## Description
+//Result data input (PDI) of the Cognex SLX-280D: the 128 bytes of read data that follow the result data header (ls280d.resultDataHeaderPdi).
+//Use the size of the result data module configured in the device and pass its data array to resultDataPdi of _ls280d.
+//--*)
+   STRUCT
+      data : Array[0..127] of Byte;   // b8: Decoded read result data (128 bytes)
+   END_STRUCT;
+
+END_TYPE
+

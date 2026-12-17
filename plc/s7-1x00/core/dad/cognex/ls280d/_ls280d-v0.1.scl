@@ -1,0 +1,339 @@
+﻿FUNCTION_BLOCK "_ls280d"
+TITLE = {"version":"v0.1","author":"cyanezf","family":"core/dad/cognex/ls280d","status":"current","deprecatedBy": null,"dependencies":["ls280d.EStatus-v0.1","Chars_TO_Strg","TON_TIME","ls280d.controlPdo-v0.1","ls280d.statusPdi-v0.1","ls280d.resultDataHeaderPdi-v0.1"]}
+{ S7_Optimized_Access := 'TRUE' }
+AUTHOR : cyanezf
+FAMILY : 'core/dad/cognex/ls280d'
+NAME : _ls280d
+VERSION : 0.1
+   VAR_INPUT 
+      trigger { ExternalWritable := 'False'} : Bool;   // IR: 1=Trigger
+      ackn { ExternalWritable := 'False'} : Bool;   // IR: 1=Ackn. faults
+      timeout { ExternalWritable := 'False'} : Time := T#2s;   // IR: Timeout
+   END_VAR
+
+   VAR_OUTPUT 
+      busy { ExternalWritable := 'False'} : Bool;   // OR: 1=Busy
+      done { ExternalWritable := 'False'} : Bool;   // OR: 1=Done
+      error { ExternalWritable := 'False'} : Bool;   // OR: 1=Error
+      status { ExternalWritable := 'False'} : Int;   // OR: Status word (see constants)
+      result { ExternalWritable := 'False'} : String[254];   // OR: Read data
+   END_VAR
+
+   VAR_IN_OUT 
+      statusPdi : "ls280d.statusPdi";   // IOX: Read only - Status PDI
+      controlPdo : "ls280d.controlPdo";   // IOX: Write - Control PDO
+      resultDataHeaderPdi : "ls280d.resultDataHeaderPdi";   // IOX: Read only - Result data header PDI
+      resultDataPdi : Array[*] of Byte;   // IOX: Read only - Result data PDI
+   END_VAR
+
+   VAR 
+      step { ExternalWritable := 'False'} : Int;   // SR: Current step
+      triggerId { ExternalWritable := 'False'} : Int;   // SR: Received trigger ID
+      decodeComplete { ExternalWritable := 'False'} : Bool;   // SR: Last decode complete
+      errorCode { ExternalWritable := 'False'} : Int;   // SR: Error code
+      private { ExternalAccessible := 'False'; ExternalVisible := 'False'; ExternalWritable := 'False'} : Struct   // SX: Private static variables
+         watchdogTon {InstructionName := 'TON_TIME'; LibVersion := '1.0'; ExternalAccessible := 'False'; ExternalVisible := 'False'; ExternalWritable := 'False'; S7_SetPoint := 'False'} : TON_TIME;
+      END_STRUCT;
+   END_VAR
+
+   VAR_TEMP 
+      nil : Bool;
+      watchdogFault : Bool;
+      resultLengthUnderflow : Bool;
+      resultBufferLengthOverflow : Bool;
+      resultStringLengthOverflow : Bool;
+      decoded : Bool;
+      idMismatch : Bool;
+      badRead : Bool;
+      someError : Bool;
+   END_VAR
+
+   VAR CONSTANT 
+      STEP_0000_IDLE : Int := 0;
+      STEP_0001_READ_REQUEST : Int := 1;
+      STEP_0002_READING : Int := 2;
+      STEP_0003_DECODING : Int := 3;
+      STEP_0004_CONVERTING : Int := 4;
+      STEP_0005_DONE : Int := 5;
+      STEP_8000_ERROR : Int := 16#8000;
+      RESULT_CODE_0_ALL_OTHER_RESULTS : Int := 0;
+      RESULT_CODE_1_GOOD_READ : Int := 1;
+   END_VAR
+
+
+BEGIN
+(*--
+# Documentation
+
+## Log
+
+| version | date | author | description |
+|:-------:|:----:|:------:|:------------|
+| v0.1 | 2026-12-17 | cyanezf | First version |
+
+## Description
+
+This function block reads a code with a Cognex SLX-280D reader over PROFINET: it triggers an acquisition, waits for the decode, checks the result data header and copies the read data to `result`.
+
+> Function tested only with `SLX-280D`.
+
+| Parameter | Description |
+|:----------|:------------|
+| `trigger` | 1=Start a read when idle. `done` is kept while `trigger` stays at 1 |
+| `ackn` | 1=Acknowledge an error, with `trigger` at 0 |
+| `timeout` | Watchdog of a read: `busy` longer than this time returns 0x8001 (default `T#2s`) |
+| `busy` | 1=A read is in progress |
+| `done` | 1=Read done, `result` holds the read data. Kept until `trigger` is 0 |
+| `error` | 1=Error, see `status`. Kept until it is acknowledged |
+| `status` | Status word, see Status |
+| `result` | Read data, up to 254 characters |
+| `statusPdi` | Status input data of the device, `ls280d.statusPdi` |
+| `controlPdo` | Control output data of the device, `ls280d.controlPdo` |
+| `resultDataHeaderPdi` | Header of the result data, `ls280d.resultDataHeaderPdi` |
+| `resultDataPdi` | Result data: the `data` array of `ls280d.resultData16Pdi`, `32`, `64`, `128` or `246Pdi`, the size of the module configured in the device |
+
+Every call, the function block sets `triggerEnable` to 1, keeps `resultsBufferEnable` and `executeDMCC` at 0, and acknowledges the available results (`resultsAck` follows `resultsAvailable`).
+
+## Sequence
+
+| Step | Description |
+|:----:|:------------|
+| S0 | Idle (0x6000). Goes to S1 when `trigger` is 1, the device is ready to trigger, no trigger is acknowledged and there is no general fault |
+| S1 | Read request (0x6001). Sets the trigger and stores the trigger ID. When the device acknowledges the trigger, goes to S2, or to S8000 with 0x8002 if it missed the acquisition |
+| S2 | Reading. Resets the trigger and goes to S3 when the device is decoding |
+| S3 | Decoding. Goes to S4 when the results are available |
+| S4 | Converting. Checks the result header (0x8003 to 0x8007), copies the read data to `result` and goes to S5, or goes to S8000 with the first error found |
+| S5 | Done (0x0000). Goes to S0 when `trigger` is 0 |
+| S8000 | Error (`status` = error code). Resets the trigger and goes to S0 when `trigger` is 0 and `ackn` is 1 |
+
+In any step, a general fault of the device (0x8000) or the watchdog (0x8001) goes to S8000.
+
+## Status
+
+Constants of the tag table `ls280d.EStatus`.
+
+| Status | Name | Description |
+|:------:|:-----|:------------|
+| 0x0000 | `0000_DONE` | Done |
+| 0x6000 | `6000_WAITING_TO_READ` | Waiting to read |
+| 0x6001 | `6001_READING` | Reading |
+| 0x8000 | `8000_GENERAL_FAULT` | General fault of the device. Reboot the device |
+| 0x8001 | `8001_WATCHDOG_FAULT` | The read took longer than `timeout` |
+| 0x8002 | `8002_MISSED_ACQUISITION` | The device missed the acquisition |
+| 0x8003 | `8003_ID_MISMATCH` | The result ID differs from the trigger ID |
+| 0x8004 | `8004_BAD_READ` | Bad read: the result code is not a good read |
+| 0x8005 | `8005_RESULT_LENGTH_UNDERFLOW` | Result length less than 1 |
+| 0x8006 | `8006_RESULT_BUFFER_LENGTH_OVERFLOW` | Result length greater than the length of `resultDataPdi` |
+| 0x8007 | `8007_RESULT_STRING_LENGTH_OVERFLOW` | Result length greater than the length of `result` |
+
+## Referenced documentation
+
+- `PLC_Logic_Writing_Guide_for_SLX280D_SLX290.pdf`
+- `SLX280D_Reference_Manual.pdf`
+
+--*)
+	
+	REGION Asynchronous fault events
+	  
+	  // Device error
+	  IF #statusPdi.resultsStatus_generalFault THEN
+	    #errorCode := "ls280d.EStatus.8000_GENERAL_FAULT";
+	    #step := #STEP_8000_ERROR;
+	  END_IF;
+	  
+	  // Watchdog monitoring
+	  #private.watchdogTon(IN := #busy,
+	                       PT := #timeout,
+	                       Q => #watchdogFault);
+	  
+	  IF #watchdogFault THEN
+	    #errorCode := "ls280d.EStatus.8001_WATCHDOG_FAULT";
+	    #step := #STEP_8000_ERROR;
+	  END_IF;
+	  
+	END_REGION
+	
+	
+	REGION S0: Idle | S0 -> S1
+	  IF #step = #STEP_0000_IDLE THEN
+	    // Outputs
+	    #busy := FALSE;
+	    #done := FALSE;
+	    #error := FALSE;
+	    #status := "ls280d.EStatus.6000_WAITING_TO_READ";
+	    // PDO
+	    #controlPdo.aquisitionControl_trigger := FALSE;
+	    
+	    // Transition
+	    IF #trigger AND
+	      #statusPdi.acquisitionStatus_triggerReady AND
+	      NOT #statusPdi.acquisitionStatus_triggerAck AND
+	      NOT #statusPdi.resultsStatus_generalFault THEN
+	      
+	      #step := #STEP_0001_READ_REQUEST;
+	    END_IF;
+	    
+	  END_IF;
+	END_REGION
+	
+	REGION S1: Read request | S1 -> S2 | S8000
+	  IF #step = #STEP_0001_READ_REQUEST THEN
+	    // Outputs
+	    #busy := TRUE;
+	    #done := FALSE;
+	    #error := FALSE;
+	    #status := "ls280d.EStatus.6001_READING";
+	    // PDO
+	    #controlPdo.aquisitionControl_trigger := TRUE;
+	    // Process
+	    #triggerId.%B0 := #statusPdi.acquisitionStatus_triggerIDa;
+	    #triggerId.%B1 := #statusPdi.acquisitionStatus_triggerIDb;
+	    #decodeComplete := #statusPdi.resultsStatus_decodeComplete;
+	    
+	    // Transition
+	    IF #statusPdi.acquisitionStatus_triggerAck AND #statusPdi.acquisitionStatus_missedAck THEN
+	      #errorCode := "ls280d.EStatus.8002_MISSED_ACQUISITION";
+	      #step := #STEP_8000_ERROR;
+	      
+	    ELSIF #statusPdi.acquisitionStatus_triggerAck THEN
+	      #step := #STEP_0002_READING;
+	      
+	    END_IF;
+	  END_IF;
+	END_REGION
+	
+	
+	REGION S2: Reading | S2 -> S3
+	  IF #step = #STEP_0002_READING THEN
+	    // Outputs
+	    //#busy := TRUE;
+	    //#done := FALSE;
+	    //#error := FALSE;
+	    //#status := "ls280d.EStatus.6001_READING";
+	    // PDO
+	    #controlPdo.aquisitionControl_trigger := FALSE;
+	    
+	    // Transition
+	    IF #statusPdi.resultsStatus_decoding THEN
+	      #step := #STEP_0003_DECODING;
+	    END_IF;
+	  END_IF;
+	END_REGION
+	
+	REGION S3: Decoding | S3 -> S4
+	  IF #step = #STEP_0003_DECODING THEN
+	    // Outputs
+	    //#busy := TRUE;
+	    //#done := FALSE;
+	    //#error := FALSE;
+	    //#status := "ls280d.EStatus.6001_READING";
+	    // PDO
+	    // Process
+	    #decoded := #decodeComplete XOR #statusPdi.resultsStatus_decodeComplete;
+	    
+	    // Transition
+	    IF #statusPdi.resultsStatus_resultsAvailable THEN
+	      #step := #STEP_0004_CONVERTING;
+	    END_IF;
+	  END_IF;
+	  
+	END_REGION
+	
+	// Interstep update to avoid steps when error is triggered
+	#controlPdo.resultsControl_resultsAck := #statusPdi.resultsStatus_resultsAvailable;
+	
+	REGION S4: Converting | S4 -> S5
+	  IF #step = #STEP_0004_CONVERTING THEN
+	    // Outputs
+	    //#busy := TRUE;
+	    //#done := FALSE;
+	    //#error := FALSE;
+	    //#status := "ls280d.EStatus.6001_READING";
+	    // PDO
+	    // Process
+	    #idMismatch := #triggerId <> #resultDataHeaderPdi.resultID;
+	    #badRead := #resultDataHeaderPdi.resultCode <> #RESULT_CODE_1_GOOD_READ;
+	    #resultLengthUnderflow := #resultDataHeaderPdi.resultLength <= 0;
+	    #resultBufferLengthOverflow := #resultDataHeaderPdi.resultLength > DINT_TO_INT(UPPER_BOUND(ARR := #resultDataPdi, DIM := 1) - LOWER_BOUND(ARR := #resultDataPdi, DIM := 1)) + 1;
+	    #resultStringLengthOverflow := #resultDataHeaderPdi.resultLength > MAX_LEN(#result);
+	    // Collect
+	    #someError := #idMismatch OR #badRead OR #resultLengthUnderflow OR #resultStringLengthOverflow OR #resultBufferLengthOverflow;
+	    
+	    // Copy result
+	    IF NOT #someError THEN
+	      
+	      Chars_TO_Strg(Chars := #resultDataPdi,
+	                    pChars := 0,
+	                    Cnt := INT_TO_UINT(#resultDataHeaderPdi.resultLength),
+	                    Strg => #result,
+	                    ENO => #nil); // !TODO test
+	    END_IF;
+	    
+	    // Transition
+	    IF #someError THEN
+	      IF #idMismatch THEN
+	        #errorCode := "ls280d.EStatus.8003_ID_MISMATCH";
+	      ELSIF #badRead THEN
+	        #errorCode := "ls280d.EStatus.8004_BAD_READ";
+	      ELSIF #resultLengthUnderflow THEN
+	        #errorCode := "ls280d.EStatus.8005_RESULT_LENGTH_UNDERFLOW";
+	      ELSIF #resultBufferLengthOverflow THEN
+	        #errorCode := "ls280d.EStatus.8006_RESULT_BUFFER_LENGTH_OVERFLOW";
+	      ELSE
+	        #errorCode := "ls280d.EStatus.8007_RESULT_STRING_LENGTH_OVERFLOW";
+	      END_IF;
+	      
+	      #step := #STEP_8000_ERROR;
+	    ELSE
+	      #step := #STEP_0005_DONE;
+	    END_IF;
+	  END_IF;
+	  
+	END_REGION
+	
+	
+	REGION S5: Done | S5 -> S0
+	  IF #step = #STEP_0005_DONE THEN
+	    // Outputs
+	    #busy := FALSE;
+	    #done := TRUE;
+	    #error := FALSE;
+	    #status := "ls280d.EStatus.0000_DONE";
+	    // PDO
+	    
+	    // Transitions
+	    IF NOT #trigger THEN
+	      #step := #STEP_0000_IDLE;
+	    END_IF;
+	  END_IF;
+	END_REGION
+	
+	
+	REGION S8000: Errors | S8000 -> S0
+	  
+	  IF #step = #STEP_8000_ERROR THEN
+	    // Outputs
+	    #busy := FALSE;
+	    #done := FALSE;
+	    #error := TRUE;
+	    #status := #errorCode;
+	    // PDO
+	    #controlPdo.aquisitionControl_trigger := FALSE;
+	    
+	    // Transition
+	    IF NOT #trigger AND #ackn THEN
+	      #step := #STEP_0000_IDLE;
+	    END_IF;
+	  END_IF;
+	END_REGION
+	
+	// Default sets
+	#controlPdo.aquisitionControl_triggerEnable := TRUE;
+	#controlPdo.resultsControl_resultsBufferEnable := FALSE;
+	#controlPdo.softEventControl_executeDMCC := FALSE;
+	
+	// Save RLO
+	ENO := true;
+	
+END_FUNCTION_BLOCK
+

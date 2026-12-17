@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T21:37:57+00:00",
+  "generatedAt": "2026-12-17T16:07:28+00:00",
   "nodes": [
     {
       "id": "EAdtConstants-v1.1",
@@ -3877,6 +3877,261 @@
         ],
         "inout": [],
         "return": "Void"
+      }
+    },
+    {
+      "id": "ls280d.controlPdo-v0.1",
+      "name": "ls280d.controlPdo",
+      "kind": "PlcStruct",
+      "base": "ls280d.controlPdo",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.controlPdo-v0.1.udt",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "ls280d.EStatus-v0.1",
+      "name": "ls280d.EStatus",
+      "kind": "PlcTagTable",
+      "base": "ls280d.EStatus",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.EStatus-v0.1.xlsx",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "ls280d.resultData128Pdi-v0.1",
+      "name": "ls280d.resultData128Pdi",
+      "kind": "PlcStruct",
+      "base": "ls280d.resultData128Pdi",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.resultData128Pdi-v0.1.udt",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "ls280d.resultData16Pdi-v0.1",
+      "name": "ls280d.resultData16Pdi",
+      "kind": "PlcStruct",
+      "base": "ls280d.resultData16Pdi",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.resultData16Pdi-v0.1.udt",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "ls280d.resultData246Pdi-v0.1",
+      "name": "ls280d.resultData246Pdi",
+      "kind": "PlcStruct",
+      "base": "ls280d.resultData246Pdi",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.resultData246Pdi-v0.1.udt",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "ls280d.resultData32Pdi-v0.1",
+      "name": "ls280d.resultData32Pdi",
+      "kind": "PlcStruct",
+      "base": "ls280d.resultData32Pdi",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.resultData32Pdi-v0.1.udt",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "ls280d.resultData64Pdi-v0.1",
+      "name": "ls280d.resultData64Pdi",
+      "kind": "PlcStruct",
+      "base": "ls280d.resultData64Pdi",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.resultData64Pdi-v0.1.udt",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "ls280d.resultDataHeaderPdi-v0.1",
+      "name": "ls280d.resultDataHeaderPdi",
+      "kind": "PlcStruct",
+      "base": "ls280d.resultDataHeaderPdi",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.resultDataHeaderPdi-v0.1.udt",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "ls280d.statusPdi-v0.1",
+      "name": "ls280d.statusPdi",
+      "kind": "PlcStruct",
+      "base": "ls280d.statusPdi",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.statusPdi-v0.1.udt",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "ls280d.userData128Pdo-v0.1",
+      "name": "ls280d.userData128Pdo",
+      "kind": "PlcStruct",
+      "base": "ls280d.userData128Pdo",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.userData128Pdo-v0.1.udt",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "ls280d.userData16Pdo-v0.1",
+      "name": "ls280d.userData16Pdo",
+      "kind": "PlcStruct",
+      "base": "ls280d.userData16Pdo",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.userData16Pdo-v0.1.udt",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "ls280d.userData250Pdo-v0.1",
+      "name": "ls280d.userData250Pdo",
+      "kind": "PlcStruct",
+      "base": "ls280d.userData250Pdo",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.userData250Pdo-v0.1.udt",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "ls280d.userData32Pdo-v0.1",
+      "name": "ls280d.userData32Pdo",
+      "kind": "PlcStruct",
+      "base": "ls280d.userData32Pdo",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.userData32Pdo-v0.1.udt",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "ls280d.userData64Pdo-v0.1",
+      "name": "ls280d.userData64Pdo",
+      "kind": "PlcStruct",
+      "base": "ls280d.userData64Pdo",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.userData64Pdo-v0.1.udt",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "ls280d.userDataHeaderPdo-v0.1",
+      "name": "ls280d.userDataHeaderPdo",
+      "kind": "PlcStruct",
+      "base": "ls280d.userDataHeaderPdo",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/ls280d.userDataHeaderPdo-v0.1.udt",
+      "dependencies": [],
+      "interface": null
+    },
+    {
+      "id": "_ls280d-v0.1",
+      "name": "_ls280d",
+      "kind": "FB",
+      "base": "_ls280d",
+      "version": "0.1",
+      "status": "current",
+      "deprecatedBy": null,
+      "file": "plc/s7-1x00/core/dad/cognex/ls280d/_ls280d-v0.1.scl",
+      "dependencies": [
+        "ls280d.EStatus-v0.1",
+        "Chars_TO_Strg",
+        "TON_TIME",
+        "ls280d.controlPdo-v0.1",
+        "ls280d.statusPdi-v0.1",
+        "ls280d.resultDataHeaderPdi-v0.1"
+      ],
+      "interface": {
+        "input": [
+          {
+            "name": "trigger",
+            "type": "Bool"
+          },
+          {
+            "name": "ackn",
+            "type": "Bool"
+          },
+          {
+            "name": "timeout",
+            "type": "Time"
+          }
+        ],
+        "output": [
+          {
+            "name": "busy",
+            "type": "Bool"
+          },
+          {
+            "name": "done",
+            "type": "Bool"
+          },
+          {
+            "name": "error",
+            "type": "Bool"
+          },
+          {
+            "name": "status",
+            "type": "Int"
+          },
+          {
+            "name": "result",
+            "type": "String[254]"
+          }
+        ],
+        "inout": [
+          {
+            "name": "statusPdi",
+            "type": "\"ls280d.statusPdi\""
+          },
+          {
+            "name": "controlPdo",
+            "type": "\"ls280d.controlPdo\""
+          },
+          {
+            "name": "resultDataHeaderPdi",
+            "type": "\"ls280d.resultDataHeaderPdi\""
+          },
+          {
+            "name": "resultDataPdi",
+            "type": "Array[*] of Byte"
+          }
+        ],
+        "return": null
       }
     },
     {
@@ -11477,6 +11732,46 @@
       "ambiguous": false
     },
     {
+      "from": "_ls280d-v0.1",
+      "to": "ls280d.EStatus-v0.1",
+      "resolved": true,
+      "ambiguous": false
+    },
+    {
+      "from": "_ls280d-v0.1",
+      "to": "Chars_TO_Strg",
+      "resolved": false,
+      "ambiguous": false,
+      "external": true,
+      "kind": "system"
+    },
+    {
+      "from": "_ls280d-v0.1",
+      "to": "TON_TIME",
+      "resolved": false,
+      "ambiguous": false,
+      "external": true,
+      "kind": "system"
+    },
+    {
+      "from": "_ls280d-v0.1",
+      "to": "ls280d.controlPdo-v0.1",
+      "resolved": true,
+      "ambiguous": false
+    },
+    {
+      "from": "_ls280d-v0.1",
+      "to": "ls280d.statusPdi-v0.1",
+      "resolved": true,
+      "ambiguous": false
+    },
+    {
+      "from": "_ls280d-v0.1",
+      "to": "ls280d.resultDataHeaderPdi-v0.1",
+      "resolved": true,
+      "ambiguous": false
+    },
+    {
       "from": "TO_axisBasicData-v1.0",
       "to": "TO_positioningAxis_error-v1.0",
       "resolved": true,
@@ -13094,6 +13389,7 @@
       "message": "\"Chars_TO_Strg\" is a Siemens/TIA system block (listed in plc-system.json).",
       "dependency": "Chars_TO_Strg",
       "usedBy": [
+        "_ls280d-v0.1",
         "_getNetworkAdapterInfo-v1.0"
       ]
     },
@@ -13454,6 +13750,7 @@
         "_esc-v6.0",
         "_sick_clv6xx_cmd-v1.2",
         "_sick_cola-v1.2",
+        "_ls280d-v0.1",
         "_mc_positioning1Axis-v1.0",
         "_mc_positioning1Axis-v1.1",
         "_mc_positioning1Axis-v2.0",

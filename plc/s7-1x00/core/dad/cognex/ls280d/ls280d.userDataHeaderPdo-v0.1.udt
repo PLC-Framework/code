@@ -1,0 +1,24 @@
+﻿TYPE "ls280d.userDataHeaderPdo"
+TITLE = {"version":"v0.1","author":"cyanezf","family":"core/dad/cognex/ls280d","status":"current","deprecatedBy": null,"dependencies":[]}
+VERSION : 0.1
+
+//(*--
+//# Documentation
+//## Log
+//| version | date | author | description |
+//|:-------:|:----:|:------:|:------------|
+//| v0.1 | 2026-12-17 | cyanezf | First version |
+//
+//## Description
+//Header of the user data output (PDO) of the Cognex SLX-280D, 4 bytes:
+//user data option and user data length.
+//The user data bytes follow it, see ls280d.userData<N>Pdo.
+//Not used by _ls280d.
+//--*)
+   STRUCT
+      userDataOption : Int;   // w0: Not supported on SLX devices
+      userDataLength : Int;   // w2: Number of bytes of valid data actually contained in the "User Data" field (16-bit integer)
+   END_STRUCT;
+
+END_TYPE
+

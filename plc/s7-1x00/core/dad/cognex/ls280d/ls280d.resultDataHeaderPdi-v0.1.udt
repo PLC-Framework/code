@@ -1,0 +1,26 @@
+﻿TYPE "ls280d.resultDataHeaderPdi"
+TITLE = {"version":"v0.1","author":"cyanezf","family":"core/dad/cognex/ls280d","status":"current","deprecatedBy": null,"dependencies":[]}
+VERSION : 0.1
+
+//(*--
+//# Documentation
+//## Log
+//| version | date | author | description |
+//|:-------:|:----:|:------:|:------------|
+//| v0.1 | 2026-12-17 | cyanezf | First version |
+//
+//## Description
+//Header of the result data input (PDI) of the Cognex SLX-280D, 8 bytes:
+//result ID, result code, extended result and result length.
+//The result data bytes follow it, see ls280d.resultData<N>Pdi.
+//Read by _ls280d to check each read, do not write it.
+//--*)
+   STRUCT
+      resultID : Int;   // w0: The value of the "Trigger ID" when the trigger that generated these results was issued. Used to match up triggers with corresponding result data (16-bit integer)
+      resultCode : Int;   // w2: Indicates the success or failure of the read that produced these results. A result of 1 means good read. A result of 0 means no read
+      resultExtended : Int;   // w4: Currently unused (16-bit integer)
+      resultLength : Int;   // w6: Actual number of bytes of read data contained in the "Result Data" field (16-bit integer)
+   END_STRUCT;
+
+END_TYPE
+

@@ -1,0 +1,51 @@
+﻿TYPE "ls280d.statusPdi"
+TITLE = {"version":"v0.1","author":"cyanezf","family":"core/dad/cognex/ls280d","status":"current","deprecatedBy": null,"dependencies":[]}
+VERSION : 0.1
+
+//(*--
+//# Documentation
+//## Log
+//| version | date | author | description |
+//|:-------:|:----:|:------:|:------------|
+//| v0.1 | 2026-12-17 | cyanezf | First version |
+//
+//## Description
+//Status input data (PDI) of the Cognex SLX-280D, 6 bytes read by the PLC:
+//- Byte 0: acquisition status (trigger ready, trigger acknowledge, missed acquisition).
+//- Bytes 1-2: trigger ID of the next trigger.
+//- Byte 3: results status (decoding, decode complete, results available, general fault).
+//- Byte 4: soft event acknowledges (execute DMCC).
+//Read by _ls280d, do not write it.
+//--*)
+   STRUCT
+      acquisitionStatus_triggerReady : Bool;   // x0.0: Indicates when the device is ready to accept a new trigger. Bit is True when "TriggerEnable" is set and the device is ready to accept a new trigger
+      acquisitionStatus_triggerAck : Bool;   // x0.1: Indicates that the device has received a new Trigger. This bit remains True as long as the "Trigger" bit remains True (that is, it is interlocked with the Trigger bit)
+      acquisitionStatus_x2 : Bool;   // x0.2: Reserved for future use
+      acquisitionStatus_missedAck : Bool;   // x0.3: Indicates that the device was unable to successfully trigger an acquisition. Bit is cleared when the next successful acquisition occurs
+      acquisitionStatus_x4 : Bool;   // x0.4: Reserved for future use
+      acquisitionStatus_x5 : Bool;   // x0.5: Reserved for future use
+      acquisitionStatus_x6 : Bool;   // x0.6: Reserved for future use
+      acquisitionStatus_x7 : Bool;   // x0.7: Reserved for future use
+      acquisitionStatus_triggerIDa : Byte;   // b1: Trigger ID, first byte of a 16-bit integer (b1-b2). ID value of the next trigger to be issued. Used to match issued triggers with corresponding result data received later.
+      acquisitionStatus_triggerIDb : Byte;   // b2: Trigger ID, second byte. This same value is returned in ResultID of the result data
+      resultsStatus_decoding : Bool;   // x3.0: Indicates that the device is decoding an acquired image. The value of the Decoding bit is identical to the value of the Acquiring bit. Both bits are true if an acquisition, or series of acquisitions of the same trigger, is in progress
+      resultsStatus_decodeComplete : Bool;   // x3.1: Bit is toggled on the completion of a decode operation when the new results are made available (0->1 or 1->0)
+      resultsStatus_resultBufferOverrun : Bool;   // x3.2: Not supported on SLX devices
+      resultsStatus_resultsAvailable : Bool;   // x3.3: Indicates that a new set of read results are available, that is, the contents of the Result Data module are valid. Cleared when the results are acknowledged.
+      resultsStatus_x4 : Bool;   // x3.4: Reserved for future use
+      resultsStatus_x5 : Bool;   // x3.5: Reserved for future use
+      resultsStatus_x6 : Bool;   // x3.6: Reserved for future use
+      resultsStatus_generalFault : Bool;   // x3.7: Indicates that a fault has occurred. COGNEX does not recommend using this bit. If a General Fault occurs, the only way to reset the fault is to reboot the device
+      softEventControl_trainCodeAck : Bool;   // x4.0: Not supported on SLX device
+      softEventControl_trainMatchStringAck : Bool;   // x4.1: Not supported on SLX device
+      softEventControl_trainFocusAck : Bool;   // x4.2: Not supported on SLX device
+      softEventControl_trainBrightnessAck : Bool;   // x4.3: Not supported on SLX device
+      softEventControl_untrainAck : Bool;   // x4.4: Not supported on SLX device
+      softEventControl_x5 : Bool;   // x4.5: Reserved for future use
+      softEventControl_executeDMCCAck : Bool;   // x4.6: Indicates that the "Execute DMCC" operation is complete
+      softEventControl_setMatchStringAck : Bool;   // x4.7: Not supported on SLX device
+      spare_b5 : Byte;   // b5: spare
+   END_STRUCT;
+
+END_TYPE
+
